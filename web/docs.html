@@ -67,7 +67,9 @@
             tick apps, see their sizes and which are installed already, and choose
             <strong>Install</strong>.</p>
           <p>Windows SmartScreen may say it "protected your PC" the first time: inicia's exe isn't
-            code-signed yet. Choose <em>More info</em>, then <em>Run anyway</em>.</p>
+            code-signed yet. Choose <em>More info</em>, then <em>Run anyway</em>. To check it
+            first, its SHA-256 is <code class="hash">@EXE_SHA256@</code> (<code>Get-FileHash</code>
+            shows the downloaded file's), and here's <a href="https://www.virustotal.com/gui/file/@EXE_SHA256@">VirusTotal's scan of it</a>.</p>
           <p>The page also gives you the same picks as a command (<strong>Copy command</strong>) or
             a list file (<strong>apps.txt</strong>), and the address of the page keeps your picks,
             so you can bookmark or share it.</p>

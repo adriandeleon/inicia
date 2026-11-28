@@ -97,6 +97,7 @@
         {
           "arch": "x64",
           "type": "nsis",
+          "args": ["/DesktopShortcut=false"],
           "url": "https://download.mozilla.org/?product=firefox-latest-ssl&os=win64&lang=en-US",
           "size": 96488024,
           "signer": "Mozilla Corporation"
@@ -547,6 +548,7 @@
         {
           "arch": "x64",
           "type": "msi",
+          "args": ["CREATEDESKTOPLINK=0"],
           "url": "https://ftp.osuosl.org/pub/tdf/libreoffice/stable/26.8.3/win/x86_64/LibreOffice_26.8.3_Win_x86-64.msi",
           "size": 376311808,
           "sha256": "0e6918c273eabbdbbd800ee0dacbbf130a14c13c2e4cec861b06dd59e015bf94",
@@ -555,6 +557,7 @@
         {
           "arch": "arm64",
           "type": "msi",
+          "args": ["CREATEDESKTOPLINK=0"],
           "url": "https://ftp.osuosl.org/pub/tdf/libreoffice/stable/26.8.3/win/aarch64/LibreOffice_26.8.3_Win_aarch64.msi",
           "size": 362065920,
           "sha256": "8ee2ef81ca4103d3eeb06ca9f4ef0b5cbb83357d21d14a449f767bfb29183158",
@@ -620,7 +623,7 @@
           "size": 178101352,
           "sha256": "afd0ff1656cbe04ed88ce619594ae021419d97cce89fa9bdc443e9a963f1713f",
           "signer": "Oracle America, Inc.",
-          "args": ["--silent", "--ignore-reboot"]
+          "args": ["--silent", "--ignore-reboot", "--msiparams", "VBOX_INSTALLDESKTOPSHORTCUT=0"]
         }
       ]
     },
@@ -641,7 +644,7 @@
           "size": 13176776,
           "sha256": "95ea85587c30ac6dd0c4b8148e16971f7854a6eee9e68298bf007566ebbe7603",
           "signer": "Martin Přikryl",
-          "args": ["/ALLUSERS"]
+          "args": ["/ALLUSERS", "/MERGETASKS=!desktopicon"]
         }
       ]
     },

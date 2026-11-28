@@ -1,6 +1,12 @@
 [
   {
     "date": "2026-11-28",
+    "title": "Fewer desktop shortcuts, and a way to check the exe",
+    "text": "Firefox, LibreOffice, VirtualBox and WinSCP no longer put a shortcut on your desktop; they're still in the Start menu. Until inicia's exe is code-signed, the download page gives its SHA-256 and a link to VirusTotal's scan of it, so you can check it before you run it. Rust is now listed as Rustup, the installer it is, and the Vitrina Suite's apps say they're by inicia's author.",
+    "apps": []
+  },
+  {
+    "date": "2026-11-28",
     "title": "Details in the compact view",
     "text": "In the compact view, hover over an app to see what its card says, or click the small arrow at the end of its row to open the full card: description, release date, download size, license and notes. The view you pick, cards or compact, is remembered for your next visit.",
     "apps": []

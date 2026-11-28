@@ -66,17 +66,11 @@ public final class WinFormsUi implements AutoCloseable {
             }
         }
         // the script itself comes in on stdin, so it never touches the disk (where another
-        // program could change it before an elevated inicia runs it) and has no length limit
-        String bootstrap = "$s = [Console]::In.ReadLine(); "
-                + "& ([scriptblock]::Create([Text.Encoding]::UTF8.GetString([Convert]::FromBase64String($s))))";
-        String encoded = Base64.getEncoder().encodeToString(bootstrap.getBytes(StandardCharsets.UTF_16LE));
-        Process p = new ProcessBuilder(PowerShell.exe().toString(), "-NoProfile", "-ExecutionPolicy", "Bypass",
-                "-EncodedCommand", encoded)
-                .redirectError(ProcessBuilder.Redirect.DISCARD)
-                .start();
+        // program could change it before an elevated inicia runs it) and has no length limit;
+        // the window's events follow it there
+        Process p = PowerShell.process(true).redirectError(ProcessBuilder.Redirect.DISCARD).start();
         WinFormsUi ui = new WinFormsUi(p);
-        ui.toWindow.write(Base64.getEncoder().encodeToString(script.getBytes(StandardCharsets.UTF_8)) + "\n");
-        ui.toWindow.flush();
+        PowerShell.sendScript(p.getOutputStream(), script);
         String first = ui.fromWindow.poll(60, TimeUnit.SECONDS);
         if (!"ready".equals(first)) {
             p.destroyForcibly();

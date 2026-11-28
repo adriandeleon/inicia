@@ -83,6 +83,7 @@
           <li>check each download against the publisher's SHA-256 or code signature before running it, and stop if it doesn't match</li>
           <li>never install toolbars, trials or other extras</li>
           <li>install silently, with no wizards to click through</li>
+          <li>leave your desktop alone where the installer lets it: no new shortcuts there</li>
           <li>skip apps that are already up to date, and upgrade older ones</li>
           <li>install the 64-bit or ARM64 version when there is one</li>
           <li>never restart your PC: it tells you when an installer needs a restart</li>
@@ -118,7 +119,8 @@
       <li><strong>Windows asks for administrator rights,</strong> which installers need. Then inicia's
         window shows each app as it installs.</li>
       <li><strong>If SmartScreen says it "protected your PC",</strong> choose <em>More info</em>, then
-        <em>Run anyway</em>: inicia's exe isn't code-signed yet.</li>
+        <em>Run anyway</em>: inicia's exe isn't code-signed yet. To check it first, its SHA-256 is
+        <code class="hash">@EXE_SHA256@</code>, and here's <a href="https://www.virustotal.com/gui/file/@EXE_SHA256@">VirusTotal's scan of it</a>.</li>
       <li><strong>Keep the file.</strong> Run it again later to update these apps.</li>
     </ol>
     <p>Share these picks: <a id="next-link" href="#"></a></p>
