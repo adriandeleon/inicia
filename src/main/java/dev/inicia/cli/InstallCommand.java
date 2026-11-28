@@ -149,7 +149,7 @@ final class InstallCommand implements Callable<Integer> {
             return relaunchElevated(wanted);
         }
 
-        Path work = Files.createTempDirectory("inicia-");
+        Path work = Installation.workFolder();
         Engine engine = Installation.engine(work, Progress.printing(out));
         out.println();
         Installation.Summary summary = Installation.Summary.of(engine.run(steps));

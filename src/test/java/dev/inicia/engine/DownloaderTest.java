@@ -60,4 +60,52 @@ class DownloaderTest {
                 .isEqualTo("java.nio.channels.ClosedChannelException: closed channel exception");
         assertThat(Downloader.describe(new IOException("HTTP 503 from mirror.example"))).isEqualTo("HTTP 503 from mirror.example");
     }
+
+    @Test
+    void aDownloadThatStopsArrivingIsGivenUp() throws Exception {
+        // two bytes, then nothing: a read that blocks until it's interrupted, as HttpClient's does
+        java.io.InputStream stalls = new java.io.InputStream() {
+            private int sent;
+
+            @Override
+            public int read() throws IOException {
+                byte[] one = new byte[1];
+                return read(one, 0, 1) < 0 ? -1 : one[0];
+            }
+
+            @Override
+            public int read(byte[] b, int off, int len) throws IOException {
+                if (sent < 2) {
+                    sent += 2;
+                    return 2;
+                }
+                try {
+                    Thread.sleep(60_000);
+                } catch (InterruptedException e) {
+                    throw new java.io.InterruptedIOException("interrupted");
+                }
+                return -1;
+            }
+        };
+        long start = System.nanoTime();
+        assertThatThrownBy(() -> Downloader.copy(stalls, java.io.OutputStream.nullOutputStream(),
+                java.security.MessageDigest.getInstance("SHA-256"), java.time.Duration.ofMillis(300),
+                java.net.URI.create("https://mirror.example/x.exe"), bytes -> { }))
+                .isInstanceOf(IOException.class)
+                .hasMessage("nothing arrived from mirror.example for 0 seconds");
+        assertThat(java.time.Duration.ofNanos(System.nanoTime() - start)).isLessThan(java.time.Duration.ofSeconds(5));
+        // the interrupt was only for the stalled read: the thread can carry on (and try again)
+        assertThat(Thread.currentThread().isInterrupted()).isFalse();
+    }
+
+    @Test
+    void aSteadyDownloadIsLeftAlone() throws Exception {
+        byte[] data = new byte[200_000];
+        java.io.ByteArrayOutputStream out = new java.io.ByteArrayOutputStream();
+        long n = Downloader.copy(new java.io.ByteArrayInputStream(data), out, java.security.MessageDigest.getInstance("SHA-256"),
+                java.time.Duration.ofMillis(300), java.net.URI.create("https://e.com/x"), bytes -> { });
+        assertThat(n).isEqualTo(data.length);
+        assertThat(out.size()).isEqualTo(data.length);
+        assertThat(Thread.currentThread().isInterrupted()).isFalse();
+    }
 }

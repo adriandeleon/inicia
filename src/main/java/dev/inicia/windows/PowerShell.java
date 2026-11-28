@@ -20,26 +20,29 @@ final class PowerShell {
     }
 
     static Path exe() {
-        String root = System.getenv().getOrDefault("SystemRoot", "C:\\Windows");
-        return Path.of(root, "System32", "WindowsPowerShell", "v1.0", "powershell.exe");
+        return SystemFolders.system32("WindowsPowerShell", "v1.0", "powershell.exe");
     }
 
     static Path system32(String exe) {
-        String root = System.getenv().getOrDefault("SystemRoot", "C:\\Windows");
-        return Path.of(root, "System32", exe);
+        return SystemFolders.system32(exe);
     }
 
     /**
      * What powershell.exe is told to run: the script on stdin's first line, base64 of its UTF-8
      * (stdin's own encoding is the console code page's). Whatever follows on stdin is the script's.
      */
-    static final String BOOTSTRAP = "& ([scriptblock]::Create([Text.Encoding]::UTF8.GetString("
+    static final String BOOTSTRAP = "$env:PSModulePath = $PSHOME + '\\Modules'; "
+            + "& ([scriptblock]::Create([Text.Encoding]::UTF8.GetString("
             + "[Convert]::FromBase64String([Console]::In.ReadLine()))))";
 
     /**
      * powershell.exe running {@link #BOOTSTRAP}. ExecutionPolicy Bypass stays, so that a Restricted
      * or AllSigned policy can't keep the modules these scripts use (ScheduledTasks, CimCmdlets) from
-     * loading their script and format files.
+     * loading their script and format files. Those modules come only from Windows PowerShell's own
+     * folder: by default it looks in the user's Documents first, where any program the user runs
+     * could put a module whose Get-AuthenticodeSignature says "Valid", or that runs as administrator
+     * the moment a script calls one of its commands. The bootstrap sets it again, in case PowerShell
+     * adds the user's folder back at start-up.
      */
     static ProcessBuilder process(boolean interactive) {
         java.util.List<String> cmd = new java.util.ArrayList<>(java.util.List.of(exe().toString(), "-NoProfile"));
@@ -47,7 +50,9 @@ final class PowerShell {
             cmd.add("-NonInteractive");
         }
         cmd.addAll(java.util.List.of("-ExecutionPolicy", "Bypass", "-Command", BOOTSTRAP));
-        return new ProcessBuilder(cmd);
+        ProcessBuilder pb = new ProcessBuilder(cmd);
+        pb.environment().put("PSModulePath", SystemFolders.system32("WindowsPowerShell", "v1.0", "Modules").toString());
+        return pb;
     }
 
     /** Sends a script to a process started with {@link #process}. */

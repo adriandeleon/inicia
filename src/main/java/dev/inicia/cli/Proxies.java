@@ -32,12 +32,26 @@ final class Proxies {
     static void apply(String explicit, Map<String, String> env) {
         // Windows' settings, when nothing more specific is given; read on first use
         System.setProperty("java.net.useSystemProxies", "true");
-        String spec = explicit != null && !explicit.isBlank() ? explicit
-                : first(env, "INICIA_PROXY", "HTTPS_PROXY", "https_proxy", "ALL_PROXY", "all_proxy");
+        boolean given = explicit != null && !explicit.isBlank();
+        String spec = given ? explicit : first(env, ENVIRONMENT);
         if (spec == null) {
             return;
         }
-        Server server = parse(spec);
+        Server server;
+        try {
+            server = parse(spec);
+        } catch (IllegalArgumentException e) {
+            if (given) {
+                throw e;
+            }
+            // a variable set for other programs (ALL_PROXY=socks5://…, say) mustn't stop inicia from
+            // even printing its version: it's left out, and Windows' settings apply
+            if (!warned) {
+                warned = true;
+                System.err.println("inicia: leaving out the proxy in " + named(env, ENVIRONMENT) + ": " + e.getMessage());
+            }
+            return;
+        }
         for (String scheme : List.of("https", "http")) {
             System.setProperty(scheme + ".proxyHost", server.host());
             System.setProperty(scheme + ".proxyPort", Integer.toString(server.port()));
@@ -58,6 +72,21 @@ final class Proxies {
                 }
             });
         }
+    }
+
+    private static final String[] ENVIRONMENT = {"INICIA_PROXY", "HTTPS_PROXY", "https_proxy", "ALL_PROXY", "all_proxy"};
+
+    private static boolean warned;
+
+    /** The first of these variables that's set. */
+    private static String named(Map<String, String> env, String... names) {
+        for (String n : names) {
+            String v = env.get(n);
+            if (v != null && !v.isBlank()) {
+                return n;
+            }
+        }
+        return null;
     }
 
     record Server(String host, int port, String user, String password) {

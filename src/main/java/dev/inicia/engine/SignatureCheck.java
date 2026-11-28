@@ -15,18 +15,64 @@ public interface SignatureCheck {
 
         /** Whether the subject's CN or O is exactly {@code signer}, ignoring case. */
         public boolean signedBy(String signer) {
-            for (String part : subject.split(",(?=\\s*[A-Za-z]+=)")) {
-                String p = part.strip();
-                int eq = p.indexOf('=');
-                if (eq > 0) {
-                    String key = p.substring(0, eq).strip();
-                    String value = p.substring(eq + 1).strip().replaceAll("^\"|\"$", "");
-                    if ((key.equalsIgnoreCase("CN") || key.equalsIgnoreCase("O")) && value.equalsIgnoreCase(signer)) {
-                        return true;
-                    }
+            for (String[] attribute : attributes(subject)) {
+                String key = attribute[0];
+                if ((key.equalsIgnoreCase("CN") || key.equalsIgnoreCase("O")) && attribute[1].equalsIgnoreCase(signer)) {
+                    return true;
                 }
             }
             return false;
+        }
+
+        /**
+         * The subject's attributes as (type, value) pairs, read the way .NET writes a distinguished
+         * name: "CN=Example, O=\"Example, Inc.\", C=US", where a value with a comma, plus or quote is
+         * quoted and a quote inside one is doubled. Splitting on commas alone would let a certificate
+         * for CN="Evil, O=Mozilla Corporation" pass for Mozilla's.
+         */
+        static java.util.List<String[]> attributes(String subject) {
+            java.util.List<String[]> out = new java.util.ArrayList<>();
+            int i = 0;
+            int n = subject.length();
+            while (i < n) {
+                int eq = subject.indexOf('=', i);
+                if (eq < 0) {
+                    break;
+                }
+                String key = subject.substring(i, eq).strip();
+                i = eq + 1;
+                while (i < n && subject.charAt(i) == ' ') {
+                    i++;
+                }
+                StringBuilder value = new StringBuilder();
+                if (i < n && subject.charAt(i) == '"') {
+                    for (i++; i < n; i++) {
+                        char c = subject.charAt(i);
+                        if (c == '"') {
+                            if (i + 1 < n && subject.charAt(i + 1) == '"') {
+                                value.append('"');
+                                i++;
+                            } else {
+                                i++;
+                                break;
+                            }
+                        } else {
+                            value.append(c);
+                        }
+                    }
+                    // anything between the closing quote and the separator isn't part of the value
+                    while (i < n && subject.charAt(i) != ',' && subject.charAt(i) != '+') {
+                        i++;
+                    }
+                } else {
+                    while (i < n && subject.charAt(i) != ',' && subject.charAt(i) != '+') {
+                        value.append(subject.charAt(i++));
+                    }
+                }
+                out.add(new String[]{key, value.toString().strip()});
+                i++; // the separator
+            }
+            return out;
         }
     }
 

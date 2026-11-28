@@ -36,18 +36,18 @@ public final class InstallerCommand {
             // Add-AppxPackage, for the account this runs as: an msix installer always runs as the
             // signed-in user, through a scheduled task whose console window -WindowStyle hides (with
             // nobody signed in it runs from inicia instead, and there's no desktop to hide it from).
-            // The script goes base64-encoded, so no quoting survives the command line. The exit code is
+            // The script is plain text, not -EncodedCommand, which antivirus software takes for a sign of
+            // malware; it has no double quotes, so it reaches PowerShell as one argument. The exit code is
             // the deployment's HRESULT, which Windows PowerShell only puts in the message
             // ("Deployment failed with HRESULT: 0x80073D02")
-            String path = file.toString().replace("'", "''");
             String script = "$ProgressPreference = 'SilentlyContinue'; $ErrorActionPreference = 'Stop'; "
-                    + "try { Add-AppxPackage -Path '" + path + "'; exit 0 } "
+                    + "try { Add-AppxPackage -Path " + singleQuoted(file.toString()) + "; exit 0 } "
                     + "catch { $h = $_.Exception.HResult; "
                     + "if ($_.Exception.Message -match 'HRESULT: 0x([0-9A-Fa-f]{8})') { $h = [Convert]::ToInt32($Matches[1], 16) }; "
                     + "if ($h -eq 0) { $h = 1 }; exit $h }";
             cmd.add(system32("WindowsPowerShell", "v1.0", "powershell.exe").toString());
-            cmd.addAll(List.of("-NoProfile", "-NonInteractive", "-WindowStyle", "Hidden", "-ExecutionPolicy", "Bypass", "-EncodedCommand",
-                    java.util.Base64.getEncoder().encodeToString(script.getBytes(java.nio.charset.StandardCharsets.UTF_16LE))));
+            cmd.addAll(List.of("-NoProfile", "-NonInteractive", "-WindowStyle", "Hidden", "-ExecutionPolicy", "Bypass",
+                    "-Command", script));
             return cmd;
         } else {
             cmd.add(file.toString());
@@ -57,14 +57,19 @@ public final class InstallerCommand {
         return cmd;
     }
 
+    /**
+     * A PowerShell single-quoted string. PowerShell takes the typographic quotes (\u2018 \u2019
+     * \u201A \u201B) for single quotes too, so a path like C:\\Users\\O\u2019Brien needs them
+     * doubled as well; a double quote would end the argument on the command line, and no Windows
+     * path has one.
+     */
+    static String singleQuoted(String s) {
+        return "'" + s.replaceAll("['\u2018\u2019\u201A\u201B]", "$0$0") + "'";
+    }
+
     /** A program in Windows' System32 folder. */
     static Path system32(String... path) {
-        String root = System.getenv().getOrDefault("SystemRoot", "C:\\Windows");
-        Path dir = Path.of(root, "System32");
-        for (String part : path) {
-            dir = dir.resolve(part);
-        }
-        return dir;
+        return dev.inicia.windows.SystemFolders.system32(path);
     }
 
     public static Outcome outcome(int exitCode) {

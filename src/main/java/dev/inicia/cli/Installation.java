@@ -8,9 +8,7 @@ import dev.inicia.engine.Progress;
 import java.io.IOException;
 import java.nio.file.Files;
 import java.nio.file.Path;
-import java.util.Comparator;
 import java.util.List;
-import java.util.stream.Stream;
 
 /** What the console and the window share around a run: the engine, its folder, the summary. */
 final class Installation {
@@ -60,16 +58,20 @@ final class Installation {
         };
     }
 
+    /**
+     * A new folder for the run's downloads: on Windows one only administrators can change (an
+     * elevated inicia runs installers from it), elsewhere (a dry run's tests) a temporary one.
+     */
+    static Path workFolder() throws IOException, InterruptedException {
+        return Platform.isWindows() ? dev.inicia.windows.WorkFolder.create() : Files.createTempDirectory("inicia-");
+    }
+
     /** Deletes the run's folder when nothing failed; a failed run keeps it for its logs. */
     static boolean cleanUp(Path work, Summary summary) throws IOException {
         if (!summary.failed().isEmpty()) {
             return false;
         }
-        try (Stream<Path> paths = Files.walk(work)) {
-            for (Path p : paths.sorted(Comparator.reverseOrder()).toList()) {
-                Files.deleteIfExists(p);
-            }
-        }
+        dev.inicia.windows.WorkFolder.delete(work);
         return true;
     }
 }

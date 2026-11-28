@@ -36,8 +36,8 @@ class WindowsTest {
         Path file = Path.of("C:\\Users\\Administrator.CONTOSO\\AppData\\Local\\Temp\\inicia-8135601874326940512\\chatgpt\\ChatGPT-arm64.msix");
         List<String> cmd = InstallerCommand.build(msix, file, null);
         String args = UserTask.arguments(cmd);
-        // base64 needs no quoting: the task gets the arguments exactly as built
-        assertThat(args).isEqualTo(String.join(" ", cmd.subList(1, cmd.size())));
+        // the script is the last argument, quoted once as a whole: it has no double quotes of its own
+        assertThat(args).endsWith(" \"" + cmd.getLast() + "\"");
         assertThat(args.length()).isLessThan(UserTask.MAX_ARGUMENTS / 2);
     }
 

@@ -96,7 +96,7 @@ final class GuiCommand implements Callable<Integer> {
                 return 0;
             }
 
-            Path work = Files.createTempDirectory("inicia-");
+            Path work = Installation.workFolder();
             List<Engine.Result> results = run(ui, work, steps);
             // Retry failed runs the failed apps again, in the same window, as often as asked
             for (String answer; !(answer = ui.next()).equals(WinFormsUi.CLOSED); ) {
