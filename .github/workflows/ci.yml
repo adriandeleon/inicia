@@ -69,7 +69,7 @@ jobs:
 
   native:
     runs-on: windows-2025
-    timeout-minutes: 40
+    timeout-minutes: 90
     defaults:
       run:
         shell: bash
@@ -78,6 +78,8 @@ jobs:
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
+          # the base commit, to see which catalog apps a change touches
+          fetch-depth: 0
 
       - name: Build inicia.exe
         uses: ./.github/actions/build-exe
@@ -135,6 +137,26 @@ jobs:
           Check 'no apps named: exit code 2' ($LASTEXITCODE -eq 2)
 
           # every check passed; without this the step would end with that last exit code, 2
+          exit 0
+
+      - name: Install the apps this change adds or changes
+        # every new or changed catalog entry is really installed, checked against its SHA-256 and
+        # signer, before it's merged (the daily catalog-updates job only tests version updates);
+        # --built-in-catalog: this branch's catalog, not the site's
+        shell: pwsh
+        env:
+          BASE: ${{ github.event.pull_request.base.sha || github.event.before }}
+        run: |
+          $ids = "$(python tools/changed-apps.py $env:BASE)".Trim()
+          if (-not $ids) { 'no catalog apps were added or changed'; exit 0 }
+          $ids = $ids -split ' '
+          "installing: $ids"
+          $log = "$env:RUNNER_TEMP\changed.log"
+          & target\inicia.exe install @ids --force --quiet --log $log --built-in-catalog
+          $code = $LASTEXITCODE
+          Get-Content $log
+          & target\inicia.exe status @ids --built-in-catalog
+          if ($code -ne 0) { Write-Output "::error::inicia install exited with $code"; exit 1 }
           exit 0
 
       - name: Keep inicia.exe

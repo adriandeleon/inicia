@@ -6,7 +6,8 @@ name: Website
 # CATALOG_SIGNING_KEY secret), and deploys it. The exe sits on the same origin as the
 # pages, which the download attribute's file names need.
 #
-# Pages has to be set to "GitHub Actions" in the repository's settings (Settings > Pages > Source).
+# Pages has to be set to "GitHub Actions" in the repository's settings (Settings > Pages > Source),
+# and the catalog-signing environment made by tools/catalog-key.sh has to exist.
 
 on:
   push:
@@ -44,6 +45,9 @@ jobs:
     needs: exe
     runs-on: ubuntu-24.04
     timeout-minutes: 10
+    # CATALOG_SIGNING_KEY is a secret of this environment, which only main can use: a run on any
+    # other branch (workflow_dispatch takes any) can't sign a catalog every inicia.exe would take
+    environment: catalog-signing
     steps:
       - name: Checkout
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1

@@ -43,7 +43,7 @@ jobs:
           GH_TOKEN: ${{ github.token }}
         run: |
           set -uo pipefail
-          pip install --quiet pyyaml==6.0.2
+          pip install --quiet --require-hashes -r tools/requirements.txt
           tools/update-catalog.py --write --summary "$RUNNER_TEMP/summary.md" --changed "$RUNNER_TEMP/changed.txt"
           echo "problems=$?" >> "$GITHUB_OUTPUT"
           echo "changed=$(xargs < "$RUNNER_TEMP/changed.txt")" >> "$GITHUB_OUTPUT"
@@ -108,10 +108,10 @@ jobs:
         run: |
           $ids = $env:CHANGED -split ' '
           $log = "$env:RUNNER_TEMP\install.log"
-          & target\inicia.exe install @ids --force --quiet --log $log
+          & target\inicia.exe install @ids --force --quiet --log $log --built-in-catalog
           $code = $LASTEXITCODE
           Get-Content $log
-          $status = & target\inicia.exe status @ids | Out-String
+          $status = & target\inicia.exe status @ids --built-in-catalog | Out-String
           $status
           if ($code -ne 0) { Write-Output "::error::inicia install exited with $code"; exit 1 }
           exit 0

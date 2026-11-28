@@ -39,5 +39,5 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          pip install --quiet pyyaml==6.0.2
+          pip install --quiet --require-hashes -r tools/requirements.txt
           tools/update-catalog.py --check
