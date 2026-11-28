@@ -118,7 +118,7 @@ function card(app) {
     app.installers.map((i) => i.arch).join(" · ")].filter(Boolean).join(" · ");
   const extras = [];
   if (app.license) extras.push(licenseBadge(app.license));
-  if (app.suite) extras.push(el("span", { class: "pill" }, "Part of the " + app.suite + " Suite"));
+  if (app.suite) extras.push(el("a", { class: "pill", href: "faq.html#suites" }, "Part of the " + app.suite + " Suite"));
   if (app.requires && app.requires.length) {
     extras.push(el("span", { class: "app-extra" }, "Also installs " + app.requires.map(nameOf).join(", ")));
   }
@@ -215,14 +215,7 @@ function render() {
       el("div", { class: "grid" }, ...apps.map(card))));
   }
   form.hidden = false;
-  const bulk = document.getElementById("bulk");
-  for (const [suite, apps] of suites()) {
-    const button = el("button", { type: "button", class: "secondary small suite-button", "data-suite": suite },
-      "Select all " + suite + " apps");
-    button.addEventListener("click", () => select(apps, !apps.every((a) => state.selected.has(a.id))));
-    bulk.prepend(button);
-  }
-  bulk.hidden = false;
+  document.getElementById("bulk").hidden = false;
 }
 
 function setLink(a, href, download) {
@@ -263,11 +256,6 @@ function update() {
 
   document.getElementById("select-all").disabled = n === state.apps.length;
   document.getElementById("clear-all").disabled = n === 0;
-  for (const button of document.querySelectorAll("[data-suite]")) {
-    const apps = state.apps.filter((a) => a.suite === button.dataset.suite);
-    button.textContent = (apps.every((a) => state.selected.has(a.id)) ? "Clear " : "Select all ")
-      + button.dataset.suite + " apps";
-  }
   for (const button of document.querySelectorAll("[data-category]")) {
     const all = state.categories.get(button.dataset.category).every((a) => state.selected.has(a.id));
     button.textContent = all ? "Clear" : "Select all";

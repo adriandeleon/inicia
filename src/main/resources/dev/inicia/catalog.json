@@ -676,10 +676,10 @@
     },
     {
       "id": "rust",
-      "name": "Rust",
+      "name": "Rustup",
       "category": "Programming",
       "license": "MIT OR Apache-2.0",
-      "description": "rustup with the stable Rust toolchain, which it downloads while installing; installs for the account that runs inicia",
+      "description": "Rust's installer, with the latest stable Rust, which it downloads while installing; installs for the account that runs inicia",
       "homepage": "https://www.rust-lang.org/",
       "version": "1.29.3",
       "released": "2026-11-03",

@@ -77,7 +77,7 @@ class EngineTest {
             assertThat(r.status()).isEqualTo(Engine.Status.INSTALLED);
             assertThat(r.detail()).isEqualTo("installed 2.0");
         });
-        assertThat(ran).singleElement().satisfies(cmd -> assertThat(cmd).startsWith("msiexec.exe", "/i")
+        assertThat(ran).singleElement().satisfies(cmd -> assertThat(cmd).startsWith(InstallerCommand.system32("msiexec.exe").toString(), "/i")
                 .contains("/qn", "/norestart", "/l*v"));
         assertThat(work.resolve("tool/tool-2.0.msi")).doesNotExist();
         assertThat(output.toString(StandardCharsets.UTF_8)).contains("SHA-256 matches the catalog");

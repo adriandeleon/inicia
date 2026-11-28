@@ -22,7 +22,9 @@ public final class InstallerCommand {
     public static List<String> build(Installer installer, Path file, Path msiLog) {
         List<String> cmd = new ArrayList<>();
         if (installer.type() == InstallerType.MSI) {
-            cmd.add("msiexec.exe");
+            // by full path: CreateProcess looks in inicia.exe's own folder (often Downloads) before
+            // System32, so a bare msiexec.exe dropped there would run as administrator
+            cmd.add(system32("msiexec.exe").toString());
             cmd.add("/i");
             cmd.add(file.toString());
             cmd.addAll(installer.type().silentArgs());
@@ -40,8 +42,7 @@ public final class InstallerCommand {
                     + "catch { $h = $_.Exception.HResult; "
                     + "if ($_.Exception.Message -match 'HRESULT: 0x([0-9A-Fa-f]{8})') { $h = [Convert]::ToInt32($Matches[1], 16) }; "
                     + "if ($h -eq 0) { $h = 1 }; exit $h }";
-            String root = System.getenv().getOrDefault("SystemRoot", "C:\\Windows");
-            cmd.add(Path.of(root, "System32", "WindowsPowerShell", "v1.0", "powershell.exe").toString());
+            cmd.add(system32("WindowsPowerShell", "v1.0", "powershell.exe").toString());
             cmd.addAll(List.of("-NoProfile", "-NonInteractive", "-ExecutionPolicy", "Bypass", "-EncodedCommand",
                     java.util.Base64.getEncoder().encodeToString(script.getBytes(java.nio.charset.StandardCharsets.UTF_16LE))));
             return cmd;
@@ -51,6 +52,16 @@ public final class InstallerCommand {
         }
         cmd.addAll(installer.args());
         return cmd;
+    }
+
+    /** A program in Windows' System32 folder. */
+    static Path system32(String... path) {
+        String root = System.getenv().getOrDefault("SystemRoot", "C:\\Windows");
+        Path dir = Path.of(root, "System32");
+        for (String part : path) {
+            dir = dir.resolve(part);
+        }
+        return dir;
     }
 
     public static Outcome outcome(int exitCode) {

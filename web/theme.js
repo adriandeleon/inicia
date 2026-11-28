@@ -14,6 +14,9 @@
   }
 
   document.addEventListener("DOMContentLoaded", () => {
+    // a link to a FAQ answer (faq.html#suites) opens it
+    const target = location.hash.length > 1 && document.getElementById(decodeURIComponent(location.hash.slice(1)));
+    if (target && target.tagName === "DETAILS") target.open = true;
     for (const button of document.querySelectorAll("[data-theme-toggle]")) {
       label(button);
       button.addEventListener("click", () => {
