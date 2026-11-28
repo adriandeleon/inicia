@@ -1,6 +1,22 @@
 [
   {
     "date": "2026-11-28",
+    "title": "VS Code, PowerToys, OBS Studio, GIMP and five more",
+    "text": "Nine new apps: Visual Studio Code and PowerToys, installed for all users; KeePassXC, the password manager; OBS Studio and GIMP; Thunderbird and Discord; Steam; and qBittorrent. Each download is checked by its SHA-256 and its publisher's signature, except Steam, which always gets Valve's latest installer and is checked by its signature alone, and qBittorrent, whose installer isn't signed, by its SHA-256 alone. Discord installs for the signed-in user. And Firefox, Notepad++, PuTTY, KeePassXC, PowerToys and VS Code have their ARM64 builds.",
+    "apps": [
+      "vscode",
+      "powertoys",
+      "keepassxc",
+      "obs-studio",
+      "gimp",
+      "thunderbird",
+      "discord",
+      "steam",
+      "qbittorrent"
+    ]
+  },
+  {
+    "date": "2026-11-28",
     "title": "Fewer desktop shortcuts, and a way to check the exe",
     "text": "Firefox, LibreOffice, VirtualBox and WinSCP no longer put a shortcut on your desktop; they're still in the Start menu. Until inicia's exe is code-signed, the download page gives its SHA-256 and a link to VirusTotal's scan of it, so you can check it before you run it. Rust is now listed as Rustup, the installer it is, and the Vitrina Suite's apps say they're by inicia's author.",
     "apps": []
