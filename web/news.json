@@ -1,6 +1,12 @@
 [
   {
     "date": "2026-11-28",
+    "title": "Fewer desktop shortcuts, and a way to check the exe",
+    "text": "Firefox, LibreOffice, VirtualBox and WinSCP no longer put a shortcut on your desktop; they're still in the Start menu. Until inicia's exe is code-signed, the download page gives its SHA-256 and a link to VirusTotal's scan of it, so you can check it before you run it. Rust is now listed as Rustup, the installer it is, and the Vitrina Suite's apps say they're by inicia's author.",
+    "apps": []
+  },
+  {
+    "date": "2026-11-28",
     "title": "Per-user apps install for the person at the PC",
     "text": "Claude, ChatGPT and Rustup install for one Windows account. On a PC whose user isn't an administrator, where a parent or admin types their password into the Windows prompt, they used to install for that administrator, and the person at the PC never saw them. inicia now runs them as the signed-in user, as it already did Spotify and Slack, and checks what's installed for that person, not for the administrator.",
     "apps": [
