@@ -15,9 +15,19 @@ public final class Planner {
     }
 
     public static List<Step> plan(List<App> apps, List<InstalledApp> installed, Arch machine, boolean force) {
+        return plan(apps, installed, machine, force, apps.stream().map(App::id).toList());
+    }
+
+    /**
+     * @param force reinstall the apps {@code asked} for even when they're up to date; the apps they
+     *              require are installed only when they're missing or older, as without it (a
+     *              forced Visual C++ runtime fails when Windows has a newer one, code 1638)
+     */
+    public static List<Step> plan(List<App> apps, List<InstalledApp> installed, Arch machine, boolean force,
+                                  java.util.Collection<String> asked) {
         List<Step> steps = new ArrayList<>();
         for (App app : apps) {
-            steps.add(step(app, installed, machine, force));
+            steps.add(step(app, installed, machine, force && asked.contains(app.id())));
         }
         return steps;
     }

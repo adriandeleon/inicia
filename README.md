@@ -26,7 +26,7 @@ inicia install suite-vitrina             # every app of a suite
 inicia install all                       # the whole catalog
 inicia install -f my-apps.txt            # ids from a file, # for comments
 inicia install 7zip --dry-run            # what it would do
-inicia install 7zip --force              # reinstall, even when it's up to date
+inicia install 7zip --force              # reinstall, even when it's up to date (not what it requires)
 inicia install all --quiet --log C:\logs\inicia.log   # no output; exit code 0 when all went well
 inicia status                            # catalog apps installed here, and which are out of date
 inicia_7zip_vlc.exe --silent             # a downloaded exe's apps, with no window and no output

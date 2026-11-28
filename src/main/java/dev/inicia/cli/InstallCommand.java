@@ -44,7 +44,7 @@ final class InstallCommand implements Callable<Integer> {
     @Option(names = "--dry-run", description = "Show what would be done, and do nothing.")
     boolean dryRun;
 
-    @Option(names = "--force", description = "Reinstall apps that are already installed.")
+    @Option(names = "--force", description = "Reinstall the apps named even when they are up to date (not the apps they require).")
     boolean force;
 
     @Option(names = {"-q", "--quiet"},
@@ -130,7 +130,7 @@ final class InstallCommand implements Callable<Integer> {
             System.err.println("inicia installs Windows apps; on this system only --dry-run works.");
             return 2;
         }
-        List<Step> steps = Planner.plan(apps, Platform.installed(), Platform.arch(), force);
+        List<Step> steps = Planner.plan(apps, Platform.installed(), Platform.arch(), force, cat.expand(wanted));
         printPlan(steps, cat.expand(wanted));
 
         long toRun = steps.stream().filter(s -> s.action().runs()).count();

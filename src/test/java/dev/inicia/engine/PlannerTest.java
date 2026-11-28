@@ -60,4 +60,16 @@ class PlannerTest {
         // a 32-bit Windows can't run either
         assertThat(Planner.step(vlc, List.of(), Arch.X86, false).action()).isEqualTo(Step.Action.NO_INSTALLER);
     }
+
+    @Test
+    void forceReinstallsWhatWasAskedForButNotWhatItRequires() {
+        App keepass = catalog.app("keepassxc").orElseThrow();
+        App vcredist = catalog.app("vcredist").orElseThrow();
+        List<InstalledApp> installed = List.of(
+                new InstalledApp("KeePassXC", keepass.version().orElseThrow()),
+                new InstalledApp("Microsoft Visual C++ 2015-2026 Redistributable (x64) - 14.52.37029", "14.52.37029.0"));
+        List<Step> steps = Planner.plan(List.of(vcredist, keepass), installed, Arch.X64, true, List.of("keepassxc"));
+        assertThat(steps).extracting(s -> s.app().id() + " " + s.action())
+                .containsExactly("vcredist " + Step.Action.PRESENT, "keepassxc " + Step.Action.REINSTALL);
+    }
 }
