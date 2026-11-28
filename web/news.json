@@ -1,6 +1,12 @@
 [
   {
     "date": "2026-11-28",
+    "title": "Details in the compact view",
+    "text": "In the compact view, hover over an app to see what its card says, or click the small arrow at the end of its row to open the full card: description, release date, download size, license and notes. The view you pick, cards or compact, is remembered for your next visit.",
+    "apps": []
+  },
+  {
+    "date": "2026-11-28",
     "title": "Claude, ChatGPT and Yaak",
     "text": "Anthropic's Claude and OpenAI's ChatGPT desktop apps, installed from their publishers' MSIX packages, now that inicia installs MSIX. Both install for the Windows account that runs inicia. Yaak, an API client for REST, GraphQL, gRPC and WebSockets, is free for personal use and needs a paid license at work.",
     "apps": [

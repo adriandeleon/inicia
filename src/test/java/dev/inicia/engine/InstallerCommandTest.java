@@ -30,7 +30,7 @@ class InstallerCommandTest {
         Path msi = Path.of("C:/t/x.msi");
         Path log = Path.of("C:/t/msiexec.log");
         assertThat(InstallerCommand.build(installer(InstallerType.MSI, "ADDDESKTOPICON=0"), msi, log))
-                .containsExactly("msiexec.exe", "/i", msi.toString(), "/qn", "/norestart", "/l*v", log.toString(), "ADDDESKTOPICON=0");
+                .containsExactly(InstallerCommand.system32("msiexec.exe").toString(), "/i", msi.toString(), "/qn", "/norestart", "/l*v", log.toString(), "ADDDESKTOPICON=0");
     }
 
     @Test
