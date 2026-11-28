@@ -578,6 +578,47 @@ th { font-weight: 620; }
 .apps.compact .app-desc, .apps.compact .app-meta, .apps.compact .app-size,
 .apps.compact .app-extra, .apps.compact .pill, .apps.compact .app-home { display: none; }
 .apps.compact .app-version { display: inline; }
+
+/* the chevron that opens a compact row into the full card; cards don't need it */
+.app-more { display: none; }
+.apps.compact .app-more {
+  display: grid;
+  place-items: center;
+  flex: none;
+  width: 1.5rem;
+  height: 1.5rem;
+  margin-left: auto;
+  padding: 0;
+  border: 0;
+  border-radius: 0.35rem;
+  background: none;
+  color: var(--muted);
+  cursor: pointer;
+}
+.apps.compact .app-more:hover { background: var(--bg-band); color: var(--text); }
+.apps.compact .app-more:focus-visible { outline: 2px solid var(--focus); }
+.apps.compact .app-more svg { transition: transform 0.15s; }
+.apps.compact .app.open .app-more svg { transform: rotate(180deg); }
+
+.apps.compact .app { break-inside: avoid; }
+.apps.compact .app.open {
+  align-items: flex-start;
+  margin: 0.2rem 0;
+  padding: 0.6rem 0.5rem;
+  border-color: var(--line);
+  background: var(--surface);
+}
+.apps.compact .app.open:has(input:checked) { border-color: var(--accent); background: var(--accent-soft); }
+.apps.compact .app.open input { margin-top: 0.2rem; }
+.apps.compact .app.open .app-icon { width: 1.75rem; height: 1.75rem; }
+.apps.compact .app.open .app-desc,
+.apps.compact .app.open .app-meta,
+.apps.compact .app.open .app-extra { display: block; }
+.apps.compact .app.open .app-size { display: flex; }
+.apps.compact .app.open .pill,
+.apps.compact .app.open .license { display: inline-block; }
+.apps.compact .app.open .app-home { display: grid; position: static; flex: none; margin-left: auto; }
+.apps.compact .app.open .app-home + .app-more { margin-left: 0; }
 .apps.compact .category { padding-top: 0.9rem; }
 
 .no-match { margin-top: 1rem; padding: 0.75rem 1rem; border: 1px solid var(--line); border-radius: 0.6rem; background: var(--surface); }

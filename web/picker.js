@@ -149,7 +149,51 @@ function card(app) {
     home.addEventListener("click", (e) => e.stopPropagation());
     label.append(home);
   }
+  // the compact view's tooltip: the card's text, for a row that shows only the name
+  label.dataset.tip = [
+    app.name + (app.version ? " " + app.version : ""),
+    app.description,
+    [app.version ? null : "always the latest",
+      app.released ? "released " + RELEASED.format(new Date(app.released + "T00:00:00Z")) : null,
+      app.installers.map((i) => i.arch).join(" · ")].filter(Boolean).join(" · "),
+    [size ? formatSize(size) + " download" : null,
+      app.license ? (/^(Proprietary|Subscription)$/.test(app.license) ? app.license : "Open source, " + app.license) : null,
+      app.suite ? "part of the " + app.suite + " Suite" : null].filter(Boolean).join(" · "),
+    app.requires && app.requires.length ? "Also installs " + app.requires.map(nameOf).join(", ") : null,
+    app.note,
+  ].filter(Boolean).join("\n");
+
+  // the compact view's chevron: opens the row into the full card, without ticking the box
+  const more = el("button", { type: "button", class: "app-more", "aria-expanded": "false",
+    "aria-label": "Show " + app.name + "'s details" },
+    svgChevron());
+  more.addEventListener("click", (e) => {
+    e.preventDefault();
+    e.stopPropagation();
+    const open = label.classList.toggle("open");
+    more.setAttribute("aria-expanded", String(open));
+    more.setAttribute("aria-label", (open ? "Hide " : "Show ") + app.name + "'s details");
+  });
+  label.append(more);
   return label;
+}
+
+function svgChevron() {
+  const ns = "http://www.w3.org/2000/svg";
+  const svg = document.createElementNS(ns, "svg");
+  svg.setAttribute("viewBox", "0 0 16 16");
+  svg.setAttribute("width", "14");
+  svg.setAttribute("height", "14");
+  svg.setAttribute("aria-hidden", "true");
+  const path = document.createElementNS(ns, "path");
+  path.setAttribute("d", "M4 6l4 4 4-4");
+  path.setAttribute("fill", "none");
+  path.setAttribute("stroke", "currentColor");
+  path.setAttribute("stroke-width", "1.8");
+  path.setAttribute("stroke-linecap", "round");
+  path.setAttribute("stroke-linejoin", "round");
+  svg.append(path);
+  return svg;
 }
 
 function render() {
@@ -323,6 +367,11 @@ function filter() {
 
 function setView(view) {
   document.getElementById("apps").classList.toggle("compact", view === "compact");
+  // a tooltip only where the row hides the details: the cards show them already
+  for (const label of document.querySelectorAll("#apps label.app")) {
+    if (view === "compact") label.title = label.dataset.tip;
+    else label.removeAttribute("title");
+  }
   document.getElementById("view-cards").setAttribute("aria-pressed", String(view !== "compact"));
   document.getElementById("view-compact").setAttribute("aria-pressed", String(view === "compact"));
   try { localStorage.setItem(VIEW, view); } catch { /* storage blocked */ }
