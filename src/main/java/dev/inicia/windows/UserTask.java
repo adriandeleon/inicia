@@ -42,7 +42,7 @@ public final class UserTask {
             $owner = Invoke-CimMethod -InputObject $shell -MethodName GetOwner
             $user = "$($owner.Domain)\\$($owner.User)"
             $sid = (Invoke-CimMethod -InputObject $shell -MethodName GetOwnerSid).Sid
-            & "$env:SystemRoot\\System32\\icacls.exe" $env:INICIA_READ /grant "*$($sid):(RX)" | Out-Null
+            & (Join-Path ([Environment]::SystemDirectory) 'icacls.exe') $env:INICIA_READ /grant "*$($sid):(RX)" | Out-Null
             if ($LASTEXITCODE -ne 0) { "icacls couldn't let $user read the installer ($LASTEXITCODE)"; exit 0 }
             $name = 'inicia-install-' + [guid]::NewGuid().ToString('N')
             $action = if ($env:INICIA_ARGS) { New-ScheduledTaskAction -Execute $env:INICIA_FILE -Argument $env:INICIA_ARGS }

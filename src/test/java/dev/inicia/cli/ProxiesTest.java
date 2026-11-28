@@ -23,4 +23,12 @@ class ProxiesTest {
         assertThat(Proxies.nonProxyHosts("localhost, .corp.example,10.1.2.3"))
                 .isEqualTo("localhost|*.corp.example|10.1.2.3");
     }
+
+    @Test
+    void anUnusableProxyInTheEnvironmentIsLeftOutButAGivenOneIsAnError() {
+        // set for other programs: inicia carries on without it (and Windows' settings apply)
+        Proxies.apply(null, java.util.Map.of("ALL_PROXY", "socks5://127.0.0.1:1080"));
+        assertThatThrownBy(() -> Proxies.apply("socks5://127.0.0.1:1080", java.util.Map.of()))
+                .hasMessageContaining("isn't host:port");
+    }
 }

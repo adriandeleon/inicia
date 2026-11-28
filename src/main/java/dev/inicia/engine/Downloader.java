@@ -78,7 +78,13 @@ public class Downloader {
             if (!"https".equalsIgnoreCase(response.uri().getScheme())) {
                 throw new Refused("redirected off https, to " + response.uri());
             }
-            byte[] bytes = body.readNBytes(limit + 1);
+            byte[] bytes;
+            Stall stall = new Stall(timeout);
+            try (stall) {
+                bytes = body.readNBytes(limit + 1);
+            } catch (IOException e) {
+                throw stall.explain(e, response.uri());
+            }
             if (bytes.length > limit) {
                 throw new IOException(url + " is larger than " + limit + " bytes");
             }
@@ -185,18 +191,100 @@ public class Downloader {
             long total = response.headers().firstValueAsLong("Content-Length").orElse(-1);
             MessageDigest sha = sha256();
             Path part = target.resolveSibling(target.getFileName() + ".part");
-            long size = 0;
+            long size;
             try (OutputStream out = Files.newOutputStream(part)) {
-                byte[] buf = new byte[1 << 16];
-                for (int n; (n = body.read(buf)) > 0; ) {
-                    sha.update(buf, 0, n);
-                    out.write(buf, 0, n);
-                    size += n;
-                    listener.progress(size, total);
-                }
+                size = copy(body, out, sha, STALL, from, bytes -> listener.progress(bytes, total));
             }
             Files.move(part, target, StandardCopyOption.REPLACE_EXISTING);
             return new Download(target, HexFormat.of().formatHex(sha.digest()), size, from);
+        }
+    }
+
+    /** How long a download may go without a byte before it's given up (and tried again). */
+    static final Duration STALL = Duration.ofSeconds(60);
+
+    /**
+     * Copies a download to {@code out}, hashing it on the way, and gives up when nothing has arrived
+     * for {@code stallLimit}: HttpClient's timeout only covers the response's headers, so a mirror
+     * that stops halfway through a file would otherwise hold the whole run for good.
+     *
+     * @return the bytes copied
+     */
+    static long copy(InputStream body, OutputStream out, MessageDigest sha, Duration stallLimit, URI from,
+                     java.util.function.LongConsumer progress) throws IOException {
+        long size = 0;
+        Stall stall = new Stall(stallLimit);
+        try (stall) {
+            byte[] buf = new byte[1 << 16];
+            for (int n; (n = body.read(buf)) > 0; ) {
+                stall.progress();
+                sha.update(buf, 0, n);
+                out.write(buf, 0, n);
+                size += n;
+                progress.accept(size);
+            }
+        } catch (IOException e) {
+            throw stall.explain(e, from);
+        }
+        return size;
+    }
+
+    /**
+     * Interrupts the thread reading a download when no bytes have arrived for a while. HttpClient's
+     * response stream gives up its read when interrupted; the interrupt is cleared again on close,
+     * so the retry that follows isn't cut short by it.
+     */
+    static final class Stall implements AutoCloseable {
+
+        private static final java.util.concurrent.ScheduledExecutorService TIMER =
+                java.util.concurrent.Executors.newSingleThreadScheduledExecutor(r -> {
+                    Thread t = new Thread(r, "inicia-stall");
+                    t.setDaemon(true);
+                    return t;
+                });
+
+        private final Thread reader = Thread.currentThread();
+        private final Duration limit;
+        private final java.util.concurrent.ScheduledFuture<?> check;
+        private volatile long last = System.nanoTime();
+        private boolean stalled;
+        private boolean closed;
+
+        Stall(Duration limit) {
+            this.limit = limit;
+            long every = Math.max(20, Math.min(1000, limit.toMillis() / 4));
+            this.check = TIMER.scheduleAtFixedRate(this::check, every, every, java.util.concurrent.TimeUnit.MILLISECONDS);
+        }
+
+        void progress() {
+            last = System.nanoTime();
+        }
+
+        /** Once stalled, it interrupts again on every check, in case a stream swallowed the last one. */
+        private synchronized void check() {
+            if (!closed && System.nanoTime() - last > limit.toNanos()) {
+                stalled = true;
+                reader.interrupt();
+            }
+        }
+
+        synchronized boolean stalled() {
+            return stalled;
+        }
+
+        /** What went wrong: the stall when there was one, whatever the interrupted read threw. */
+        IOException explain(IOException e, URI from) {
+            return stalled() ? new IOException("nothing arrived from " + from.getHost() + " for "
+                    + limit.toSeconds() + " seconds", e) : e;
+        }
+
+        @Override
+        public synchronized void close() {
+            closed = true;
+            check.cancel(false);
+            if (stalled) {
+                Thread.interrupted();
+            }
         }
     }
 

@@ -6,7 +6,8 @@ name: Website
 # CATALOG_SIGNING_KEY secret), and deploys it. The exe sits on the same origin as the
 # pages, which the download attribute's file names need.
 #
-# Pages has to be set to "GitHub Actions" in the repository's settings (Settings > Pages > Source).
+# Pages has to be set to "GitHub Actions" in the repository's settings (Settings > Pages > Source),
+# and the catalog-signing environment made by tools/catalog-key.sh has to exist.
 
 on:
   push:
@@ -44,6 +45,9 @@ jobs:
     needs: exe
     runs-on: ubuntu-24.04
     timeout-minutes: 10
+    # CATALOG_SIGNING_KEY is a secret of this environment, which only main can use: a run on any
+    # other branch (workflow_dispatch takes any) can't sign a catalog every inicia.exe would take
+    environment: catalog-signing
     steps:
       - name: Checkout
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -67,6 +71,22 @@ jobs:
         env:
           CATALOG_SIGNING_KEY: ${{ secrets.CATALOG_SIGNING_KEY }}
         run: tools/sign-catalog.sh target/web/catalog.json
+
+      # the pages link to VirusTotal's report on this exe's SHA-256, so it has to have seen the
+      # file; without the secret it's skipped, and the report exists once someone uploads it
+      - name: Send inicia.exe to VirusTotal
+        continue-on-error: true
+        env:
+          VIRUSTOTAL_API_KEY: ${{ secrets.VIRUSTOTAL_API_KEY }}
+        run: |
+          if [[ -z "$VIRUSTOTAL_API_KEY" ]]; then
+            echo "::notice::VIRUSTOTAL_API_KEY isn't set: inicia.exe isn't sent to VirusTotal"
+            exit 0
+          fi
+          # inicia.exe is near the 32 MB limit of a plain upload: ask for a large-file address
+          upload=$(curl -fsS -H "x-apikey: $VIRUSTOTAL_API_KEY" https://www.virustotal.com/api/v3/files/upload_url | jq -r .data)
+          curl -fsS -H "x-apikey: $VIRUSTOTAL_API_KEY" -F "file=@target/web/inicia.exe" "$upload" > /dev/null
+          echo "sent inicia.exe ($(cut -d' ' -f1 target/web/inicia.exe.sha256)) to VirusTotal"
 
       - name: Configure Pages
         uses: actions/configure-pages@45bfe0192ca1faeb007ade9deae92b16b8254a0d # v6.0.0

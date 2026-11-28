@@ -319,8 +319,8 @@ class EngineTest {
         assertThat(results.getFirst().status()).isEqualTo(Engine.Status.INSTALLED);
         List<String> cmd = ran.getFirst();
         assertThat(cmd.getFirst()).endsWith("powershell.exe");
-        assertThat(cmd).contains("-NoProfile", "-EncodedCommand");
-        String script = new String(java.util.Base64.getDecoder().decode(cmd.getLast()), StandardCharsets.UTF_16LE);
+        assertThat(cmd).contains("-NoProfile", "-Command").doesNotContain("-EncodedCommand");
+        String script = cmd.getLast();
         assertThat(script).contains("Add-AppxPackage -Path '" + work.resolve("tool/Tool-x64.msix") + "'");
 
         ran.clear();

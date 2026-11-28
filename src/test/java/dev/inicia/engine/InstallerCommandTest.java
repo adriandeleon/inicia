@@ -38,9 +38,17 @@ class InstallerCommandTest {
         Path msix = Path.of("C:/Users/O'Neil/AppData/Local/Temp/inicia-1/claude/Claude.msix");
         List<String> cmd = InstallerCommand.build(installer(InstallerType.MSIX), msix, null);
         assertThat(cmd.getFirst()).isEqualTo(InstallerCommand.system32("WindowsPowerShell", "v1.0", "powershell.exe").toString());
-        assertThat(cmd).containsSubsequence("-WindowStyle", "Hidden").containsSubsequence("-EncodedCommand");
-        String script = new String(java.util.Base64.getDecoder().decode(cmd.getLast()), java.nio.charset.StandardCharsets.UTF_16LE);
-        assertThat(script).contains("Add-AppxPackage -Path '" + msix.toString().replace("'", "''") + "'");
+        assertThat(cmd).containsSubsequence("-WindowStyle", "Hidden").containsSubsequence("-Command")
+                .doesNotContain("-EncodedCommand");
+        String script = cmd.getLast();
+        assertThat(script).contains("Add-AppxPackage -Path '" + msix.toString().replace("'", "''") + "'")
+                .doesNotContain("\"");
+    }
+
+    @Test
+    void typographicQuotesAreDoubledToo() {
+        assertThat(InstallerCommand.singleQuoted("C:\\Users\\O\u2019Brien\\a'b.msix"))
+                .isEqualTo("'C:\\Users\\O\u2019\u2019Brien\\a''b.msix'");
     }
 
     @Test
@@ -62,5 +70,22 @@ class InstallerCommandTest {
         assertThat(r.signedBy("Firefox Engineering Operations")).isFalse();
         SignatureCheck.Result quoted = new SignatureCheck.Result(true, "CN=\"Example, Inc.\", O=\"Example, Inc.\", C=US", "Valid");
         assertThat(quoted.signedBy("Example, Inc.")).isTrue();
+        assertThat(new SignatureCheck.Result(true, "CN=\"Dropbox, Inc\", O=\"Dropbox, Inc\", L=San Francisco, S=California, C=US", "Valid")
+                .signedBy("Dropbox, Inc")).isTrue();
+        assertThat(new SignatureCheck.Result(true, "CN=Martin Přikryl, O=Martin Přikryl, C=CZ", "Valid")
+                .signedBy("Martin Přikryl")).isTrue();
+    }
+
+    @Test
+    void aQuotedCommaCantSmuggleInAnotherSigner() {
+        SignatureCheck.Result evil = new SignatureCheck.Result(true,
+                "CN=\"Evil, O=Mozilla Corporation\", O=Evil Ltd, C=US", "Valid");
+        assertThat(evil.signedBy("Mozilla Corporation")).isFalse();
+        assertThat(evil.signedBy("Evil, O=Mozilla Corporation")).isTrue();
+        assertThat(evil.signedBy("Evil Ltd")).isTrue();
+        SignatureCheck.Result doubled = new SignatureCheck.Result(true, "CN=\"Say \"\"Hi\"\", Inc\", C=US", "Valid");
+        assertThat(doubled.signedBy("Say \"Hi\", Inc")).isTrue();
+        SignatureCheck.Result multi = new SignatureCheck.Result(true, "CN=Tool + O=Example Corp, C=US", "Valid");
+        assertThat(multi.signedBy("Example Corp")).isTrue();
     }
 }

@@ -36,7 +36,11 @@ EOF
 
 if [[ -f "$exe" ]]; then
   cp "$exe" "$out/inicia.exe"
-  echo "assembled $out with $(basename "$exe")"
+  # the exe's SHA-256 on the pages that say how to check it, and next to it for scripts
+  sha=$(sha256sum "$out/inicia.exe" | cut -d' ' -f1)
+  echo "$sha  inicia.exe" > "$out/inicia.exe.sha256"
+  sed -i "s/@EXE_SHA256@/$sha/g" "$out"/*.html
+  echo "assembled $out with $(basename "$exe") (SHA-256 $sha)"
 else
   echo "assembled $out without inicia.exe (none at $exe): the download link won't work yet" >&2
 fi

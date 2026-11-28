@@ -227,6 +227,8 @@ button.small { font-size: 0.85rem; padding: 0.35rem 0.75rem; }
 
 .link-button:hover { color: var(--accent-hover); background: var(--bg-band); }
 
+code.hash { word-break: break-all; }
+
 a.pill { text-decoration: none; }
 a.pill:hover { text-decoration: underline; }
 

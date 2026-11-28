@@ -44,6 +44,14 @@
           "size": 7048536,
           "sha256": "ce3267f5c4e7e42f847e00f4b20234da6150647203033cdde34a69593efc3152",
           "signer": "NOTEPAD++"
+        },
+        {
+          "arch": "arm64",
+          "type": "nsis",
+          "url": "https://github.com/notepad-plus-plus/notepad-plus-plus/releases/download/v8.9.9.1/npp.8.9.9.1.Installer.arm64.exe",
+          "size": 6717024,
+          "sha256": "e5ac20348d83693a2816f4ed8e4a3118d5759f258af07c8cec525d1e0cc026e9",
+          "signer": "NOTEPAD++"
         }
       ]
     },
@@ -63,6 +71,13 @@
           "url": "https://the.earth.li/~sgtatham/putty/0.85/w64/putty-64bit-0.85-installer.msi",
           "size": 3846144,
           "sha256": "2213ebacf962b709411d654a40087508a694756bc4e41c5a1c24ad86596b2511"
+        },
+        {
+          "arch": "arm64",
+          "type": "msi",
+          "url": "https://the.earth.li/~sgtatham/putty/0.85/wa64/putty-arm64-0.85-installer.msi",
+          "size": 3303936,
+          "sha256": "f26059b6f6cfa7badd59a1f133af4338ad3ec68e8b0aeb0ec1dfd7d63e1c66d4"
         }
       ]
     },
@@ -97,8 +112,17 @@
         {
           "arch": "x64",
           "type": "nsis",
+          "args": ["/DesktopShortcut=false"],
           "url": "https://download.mozilla.org/?product=firefox-latest-ssl&os=win64&lang=en-US",
           "size": 96488024,
+          "signer": "Mozilla Corporation"
+        },
+        {
+          "arch": "arm64",
+          "type": "nsis",
+          "args": ["/DesktopShortcut=false"],
+          "url": "https://download.mozilla.org/?product=firefox-latest-ssl&os=win64-aarch64&lang=en-US",
+          "size": 92522224,
           "signer": "Mozilla Corporation"
         }
       ]
@@ -229,7 +253,7 @@
       "suite": "Vitrina",
       "category": "Programming",
       "license": "MIT",
-      "description": "The way to get Java (a JDK from 20+ vendors), Maven, Gradle or sbt: jkit installs and switches them; installs for the account that runs inicia",
+      "description": "The way to get Java (a JDK from 20+ vendors), Maven, Gradle or sbt: jkit installs and switches them; installs for the signed-in user",
       "homepage": "https://jkit-project.dev",
       "version": "0.6.0",
       "released": "2026-11-27",
@@ -239,7 +263,8 @@
           "type": "msi",
           "url": "https://github.com/adriandeleon/jkit/releases/download/v0.6.0/jkit-0.6.0-windows-x64.msi",
           "size": 11636736,
-          "sha256": "105bbb8b3c7b239c25119cc884dd20c57c24e902f15d0c6045405ebec84008a0"
+          "sha256": "105bbb8b3c7b239c25119cc884dd20c57c24e902f15d0c6045405ebec84008a0",
+          "runAs": "user"
         }
       ]
     },
@@ -393,7 +418,7 @@
       "homepage": "https://dotnet.microsoft.com/",
       "version": "10.0.404",
       "released": "2026-11-10",
-      "detect": { "displayName": "(?i)^Microsoft \\.NET SDK 10\\.0\\.404 \\((x64|arm64)\\)" },
+      "detect": { "displayName": "(?i)^Microsoft \\.NET SDK \\d+\\.\\d+\\.\\d+ \\((x64|arm64)\\)" },
       "installers": [
         {
           "arch": "x64",
@@ -424,7 +449,7 @@
       "homepage": "https://www.python.org/",
       "version": "3.15.2",
       "released": "2026-10-26",
-      "detect": { "displayName": "^Python 3\\.15\\.2 \\((64-bit|ARM64)\\)" },
+      "detect": { "displayName": "^Python 3\\.\\d+\\.\\d+ \\((64-bit|ARM64)\\)" },
       "installers": [
         {
           "arch": "x64",
@@ -547,6 +572,7 @@
         {
           "arch": "x64",
           "type": "msi",
+          "args": ["CREATEDESKTOPLINK=0"],
           "url": "https://ftp.osuosl.org/pub/tdf/libreoffice/stable/26.8.3/win/x86_64/LibreOffice_26.8.3_Win_x86-64.msi",
           "size": 376311808,
           "sha256": "0e6918c273eabbdbbd800ee0dacbbf130a14c13c2e4cec861b06dd59e015bf94",
@@ -555,6 +581,7 @@
         {
           "arch": "arm64",
           "type": "msi",
+          "args": ["CREATEDESKTOPLINK=0"],
           "url": "https://ftp.osuosl.org/pub/tdf/libreoffice/stable/26.8.3/win/aarch64/LibreOffice_26.8.3_Win_aarch64.msi",
           "size": 362065920,
           "sha256": "8ee2ef81ca4103d3eeb06ca9f4ef0b5cbb83357d21d14a449f767bfb29183158",
@@ -620,7 +647,7 @@
           "size": 178101352,
           "sha256": "afd0ff1656cbe04ed88ce619594ae021419d97cce89fa9bdc443e9a963f1713f",
           "signer": "Oracle America, Inc.",
-          "args": ["--silent", "--ignore-reboot"]
+          "args": ["--silent", "--ignore-reboot", "--msiparams", "VBOX_INSTALLDESKTOPSHORTCUT=0"]
         }
       ]
     },
@@ -641,7 +668,7 @@
           "size": 13176776,
           "sha256": "95ea85587c30ac6dd0c4b8148e16971f7854a6eee9e68298bf007566ebbe7603",
           "signer": "Martin Přikryl",
-          "args": ["/ALLUSERS"]
+          "args": ["/ALLUSERS", "/MERGETASKS=!desktopicon"]
         }
       ]
     },
@@ -830,6 +857,223 @@
           "size": 41815856,
           "sha256": "0b324f614dc814b0b36f2021c741e25d8686adee15cb381f4ab6b8f6d535c3f7",
           "signer": "Mountain Loop Labs Inc"
+        }
+      ]
+    },
+    {
+      "id": "vscode",
+      "name": "Visual Studio Code",
+      "category": "Developer tools",
+      "license": "Proprietary",
+      "description": "Microsoft's code editor, with extensions for most languages; installed for all users",
+      "homepage": "https://code.visualstudio.com/",
+      "version": "1.148.0",
+      "released": "2026-11-24",
+      "note": "Installing accepts Microsoft's license for Visual Studio Code; the open-source code it's built from is MIT-licensed.",
+      "detect": { "displayName": "^Microsoft Visual Studio Code$" },
+      "installers": [
+        {
+          "arch": "x64",
+          "type": "inno",
+          "url": "https://vscode.download.prss.microsoft.com/dbazure/download/stable/661626d0e72f97806550790a98fb87116c9db825/VSCodeSetup-x64-1.148.0.exe",
+          "size": 288556688,
+          "sha256": "80e3c1814125f141afd5e196c22a831abfc5fdf4ee4087cf6b08c692e649f79c",
+          "signer": "Microsoft Corporation",
+          "args": ["/MERGETASKS=!runcode"]
+        },
+        {
+          "arch": "arm64",
+          "type": "inno",
+          "url": "https://vscode.download.prss.microsoft.com/dbazure/download/stable/661626d0e72f97806550790a98fb87116c9db825/VSCodeSetup-arm64-1.148.0.exe",
+          "size": 268304296,
+          "sha256": "26cee28e9fa24e90d7c287875ba34f5ea1f598dffe2cf99945bd5074ebe2b233",
+          "signer": "Microsoft Corporation",
+          "args": ["/MERGETASKS=!runcode"]
+        }
+      ]
+    },
+    {
+      "id": "powertoys",
+      "name": "PowerToys",
+      "category": "Utilities",
+      "license": "MIT",
+      "description": "Microsoft's utilities for power users: FancyZones, PowerRename, Color Picker, Command Palette and more",
+      "homepage": "https://learn.microsoft.com/windows/powertoys/",
+      "version": "0.102.3101",
+      "released": "2026-11-06",
+      "note": "PowerToys starts in the notification area as soon as it's installed.",
+      "installers": [
+        {
+          "arch": "x64",
+          "type": "exe",
+          "url": "https://github.com/microsoft/PowerToys/releases/download/v0.102.3101/PowerToysSetup-0.102.3101.0-x64.exe",
+          "size": 323977120,
+          "sha256": "f1d24a49346167322eb64a2458bd82810519920d1da4c0aeb1788e54c345d142",
+          "signer": "Microsoft Corporation",
+          "args": ["/quiet", "/norestart"]
+        },
+        {
+          "arch": "arm64",
+          "type": "exe",
+          "url": "https://github.com/microsoft/PowerToys/releases/download/v0.102.3101/PowerToysSetup-0.102.3101.0-arm64.exe",
+          "size": 311830736,
+          "sha256": "65663afb8fa77b4db257bc9494f66ac91a2b063ae0bfe2cd85e9de958c92ee8b",
+          "signer": "Microsoft Corporation",
+          "args": ["/quiet", "/norestart"]
+        }
+      ]
+    },
+    {
+      "id": "keepassxc",
+      "name": "KeePassXC",
+      "category": "Utilities",
+      "license": "GPL-2.0 OR GPL-3.0",
+      "description": "Password manager that keeps your passwords in an encrypted file, offline",
+      "homepage": "https://keepassxc.org/",
+      "version": "2.8.0",
+      "released": "2026-10-21",
+      "requires": ["vcredist"],
+      "installers": [
+        {
+          "arch": "x64",
+          "type": "msi",
+          "url": "https://github.com/keepassxreboot/keepassxc/releases/download/2.8.0/KeePassXC-2.8.0-x64.msi",
+          "size": 69419008,
+          "sha256": "4f105af5ba780428718c8be5614cf95deceed5cb3b474a9bd624c5df81cec6e5",
+          "signer": "DroidMonkey Apps, LLC",
+          "args": ["AUTOSTARTPROGRAM=0"]
+        },
+        {
+          "arch": "arm64",
+          "type": "msi",
+          "url": "https://github.com/keepassxreboot/keepassxc/releases/download/2.8.0/KeePassXC-2.8.0-ARM64.msi",
+          "size": 58859520,
+          "sha256": "85eb8f60a7780136b82d672b834822b7047e773d824459acce4f118c4bfde1c1",
+          "signer": "DroidMonkey Apps, LLC",
+          "args": ["AUTOSTARTPROGRAM=0"]
+        }
+      ]
+    },
+    {
+      "id": "obs-studio",
+      "name": "OBS Studio",
+      "category": "Media",
+      "license": "GPL-2.0",
+      "description": "Video recording and live streaming",
+      "homepage": "https://obsproject.com/",
+      "version": "33.0.3",
+      "released": "2026-11-22",
+      "installers": [
+        {
+          "arch": "x64",
+          "type": "nsis",
+          "url": "https://github.com/obsproject/obs-studio/releases/download/33.0.3/OBS-Studio-33.0.3-Windows-x64-Installer.exe",
+          "size": 193809816,
+          "sha256": "700be33c01468c2a1e43820bbcc49ba914f570f0f82250022bb680fba43b2a67",
+          "signer": "OBS Project, LLC"
+        }
+      ]
+    },
+    {
+      "id": "steam",
+      "name": "Steam",
+      "category": "Games",
+      "license": "Proprietary",
+      "description": "Valve's game store and launcher; always the latest release",
+      "homepage": "https://store.steampowered.com/about/",
+      "installers": [
+        {
+          "arch": "x86",
+          "type": "nsis",
+          "url": "https://cdn.akamai.steamstatic.com/client/installer/SteamSetup.exe",
+          "size": 2380800,
+          "signer": "Valve Corp."
+        }
+      ]
+    },
+    {
+      "id": "thunderbird",
+      "name": "Thunderbird",
+      "category": "Messaging",
+      "license": "MPL-2.0",
+      "description": "Mozilla's email, calendar and contacts app",
+      "homepage": "https://www.thunderbird.net/",
+      "version": "161.0",
+      "released": "2026-11-24",
+      "detect": { "displayName": "^Mozilla Thunderbird\\b" },
+      "installers": [
+        {
+          "arch": "x64",
+          "type": "nsis",
+          "url": "https://download-installer.cdn.mozilla.net/pub/thunderbird/releases/161.0/win64/en-US/Thunderbird%20Setup%20161.0.exe",
+          "size": 88784168,
+          "sha256": "8575ec2d844f68065ce2b0e7f86d0f8c4027610ddd5193b6a7af796d4bb40306",
+          "signer": "Mozilla Corporation",
+          "args": ["/DesktopShortcut=false", "/PreventRebootRequired=true"]
+        }
+      ]
+    },
+    {
+      "id": "gimp",
+      "name": "GIMP",
+      "category": "Media",
+      "license": "GPL-3.0",
+      "description": "Image editor for photo retouching, painting and graphic design",
+      "homepage": "https://www.gimp.org/",
+      "version": "3.2.8",
+      "released": "2026-11-02",
+      "installers": [
+        {
+          "arch": "x64",
+          "type": "inno",
+          "url": "https://download.gimp.org/gimp/v3.2/windows/gimp-3.2.8-setup.exe",
+          "size": 185816224,
+          "sha256": "1d78874295661d791eaf149982e9b3564888631ea29186da5ff99e8114020a5b",
+          "signer": "Jernej Simončič",
+          "args": ["/ALLUSERS", "/MERGETASKS=!desktopicon"]
+        }
+      ]
+    },
+    {
+      "id": "discord",
+      "name": "Discord",
+      "category": "Messaging",
+      "license": "Proprietary",
+      "description": "Voice, video and text chat; installs for the signed-in user",
+      "homepage": "https://discord.com/download",
+      "version": "1.0.9270",
+      "released": "2026-11-23",
+      "detect": { "displayName": "^Discord$" },
+      "installers": [
+        {
+          "arch": "x64",
+          "type": "exe",
+          "url": "https://stable.dl2.discordapp.net/distro/app/stable/win/x64/1.0.9270/DiscordSetup.exe",
+          "size": 160733112,
+          "sha256": "0d03d3b67a2c41335f65be94a0f7814af28e1c5d5dac3f1d525a7f28a63df856",
+          "signer": "Discord Inc.",
+          "args": ["--silent"],
+          "runAs": "user"
+        }
+      ]
+    },
+    {
+      "id": "qbittorrent",
+      "name": "qBittorrent",
+      "category": "File sharing",
+      "license": "GPL-2.0",
+      "description": "BitTorrent client, with search and a web interface",
+      "homepage": "https://www.qbittorrent.org/",
+      "version": "5.3.1",
+      "released": "2026-11-24",
+      "note": "Its installer also adds a Windows Firewall rule for qBittorrent and turns on Windows' support for long file paths.",
+      "installers": [
+        {
+          "arch": "x64",
+          "type": "nsis",
+          "url": "https://sourceforge.net/projects/qbittorrent/files/qbittorrent-win32/qbittorrent-5.3.1/qbittorrent_5.3.1_x64_setup.exe/download",
+          "size": 50567475,
+          "sha256": "836d0f415fdf195cb861a3bc88ac603d2bf4480f78a334d512ad0e458e7c8db5"
         }
       ]
     }

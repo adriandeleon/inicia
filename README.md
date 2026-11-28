@@ -26,7 +26,7 @@ inicia install suite-vitrina             # every app of a suite
 inicia install all                       # the whole catalog
 inicia install -f my-apps.txt            # ids from a file, # for comments
 inicia install 7zip --dry-run            # what it would do
-inicia install 7zip --force              # reinstall, even when it's up to date
+inicia install 7zip --force              # reinstall, even when it's up to date (not what it requires)
 inicia install all --quiet --log C:\logs\inicia.log   # no output; exit code 0 when all went well
 inicia status                            # catalog apps installed here, and which are out of date
 inicia_7zip_vlc.exe --silent             # a downloaded exe's apps, with no window and no output
@@ -40,9 +40,10 @@ Exit codes: 0 all went well, 1 an app failed, 2 nothing to do with what was aske
 administrator rights.
 
 Renamed `inicia_<id>_<id>.exe` (for example `inicia_7zip_vlc.exe`), the exe installs those
-apps when double-clicked: that's what the picker page hands out. A whole category goes in as
-`cat-<category>`, a suite as `suite-<suite>` and the whole catalog as `all` (`inicia_all.exe`),
-which keeps the name short. A browser's ` (1)` is ignored. Installing needs administrator
+apps when double-clicked: that's what the picker page hands out. A whole category can go in as
+`cat-<category>`, a suite as `suite-<suite>` and the whole catalog as `all` (`inicia_all.exe`);
+the picker only uses them when the list of ids is too long for a file name, since they take in
+apps added to the catalog later. A browser's ` (1)` is ignored. Installing needs administrator
 rights: inicia asks Windows for them (the UAC prompt) before its window shows the installs.
 
 An app that's open when inicia would update it is waited for in the window ("Close VLC to
@@ -60,8 +61,9 @@ published no earlier than the exe was built (no rolling back by replaying an old
 can read it, and when it has every app asked for; otherwise it logs why and uses its own.
 
 - `tools/catalog-key.sh` makes the key pair: the private key goes straight into the
-  `CATALOG_SIGNING_KEY` repository secret, the public one into `catalog-key.pub` to commit. Run it
-  again to replace a lost key; exes built before that keep to their built-in catalogs.
+  `CATALOG_SIGNING_KEY` secret of the `catalog-signing` environment, which only `main` can use (so a
+  workflow run on another branch can't sign anything), and the public one into `catalog-key.pub` to
+  commit. Run it again to replace a lost key; exes built before that keep to their built-in catalogs.
 - `tools/sign-catalog.sh`, in `pages.yml`, signs the catalog the site serves, after checking the
   secret matches `catalog-key.pub`. Without the secret it signs nothing.
 - `inicia check --signed <file|url>` checks a catalog and its signature as inicia would.
@@ -185,7 +187,8 @@ it.
 
 - `ci.yml`, on every pull request and push to main: the tests on Linux and Windows, the native
   exe (checked for Visual C++ runtime imports, then smoke-tested by really installing 7-Zip,
-  PuTTY and, as `inicia_peazip.exe --silent`, PeaZip on the runner), the site's data
+  PuTTY and, as `inicia_peazip.exe --silent`, PeaZip on the runner, then every catalog app the
+  change adds or changes, from `tools/changed-apps.py`), the site's data
   (`tools/check-site.py`: every app has an icon, a license and a News entry, and every pinned
   app a version source), that the site's JavaScript parses and the site assembles, and
   actionlint.

@@ -53,10 +53,23 @@ class PlannerTest {
 
     @Test
     void architectureFallback() {
-        // ARM64 has its own 7-Zip, and runs Notepad++'s x64 build under emulation
+        // ARM64 has its own 7-Zip, and runs VLC's x64 build under emulation
+        App vlc = catalog.app("vlc").orElseThrow();
         assertThat(Planner.step(sevenZip, List.of(), Arch.ARM64, false).installer().orElseThrow().arch()).isEqualTo(Arch.ARM64);
-        assertThat(Planner.step(npp, List.of(), Arch.ARM64, false).installer().orElseThrow().arch()).isEqualTo(Arch.X64);
+        assertThat(Planner.step(vlc, List.of(), Arch.ARM64, false).installer().orElseThrow().arch()).isEqualTo(Arch.X64);
         // a 32-bit Windows can't run either
-        assertThat(Planner.step(npp, List.of(), Arch.X86, false).action()).isEqualTo(Step.Action.NO_INSTALLER);
+        assertThat(Planner.step(vlc, List.of(), Arch.X86, false).action()).isEqualTo(Step.Action.NO_INSTALLER);
+    }
+
+    @Test
+    void forceReinstallsWhatWasAskedForButNotWhatItRequires() {
+        App keepass = catalog.app("keepassxc").orElseThrow();
+        App vcredist = catalog.app("vcredist").orElseThrow();
+        List<InstalledApp> installed = List.of(
+                new InstalledApp("KeePassXC", keepass.version().orElseThrow()),
+                new InstalledApp("Microsoft Visual C++ 2015-2026 Redistributable (x64) - 14.52.37029", "14.52.37029.0"));
+        List<Step> steps = Planner.plan(List.of(vcredist, keepass), installed, Arch.X64, true, List.of("keepassxc"));
+        assertThat(steps).extracting(s -> s.app().id() + " " + s.action())
+                .containsExactly("vcredist " + Step.Action.PRESENT, "keepassxc " + Step.Action.REINSTALL);
     }
 }

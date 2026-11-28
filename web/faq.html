@@ -63,8 +63,8 @@
       <h2>Safety and privacy</h2>
       <details>
         <summary>Is it safe?</summary>
-        <p>Every download comes from the app's publisher over https, and is checked against the
-          publisher's SHA-256 or code signature before it runs; anything that doesn't match is
+        <p>Every download comes from the app's publisher, or an official mirror, over https, and is
+          checked against its pinned SHA-256 or its publisher's code signature before it runs; anything that doesn't match is
           deleted and never run. inicia never installs toolbars, trials or anything else you
           didn't pick. <a href="security.html">More about how it checks downloads</a>.</p>
       </details>
@@ -73,6 +73,9 @@
         <p>That's SmartScreen. It warns about programs it hasn't seen signed by a known publisher,
           and inicia's own exe isn't code-signed yet. Choose <em>More info</em>, then <em>Run
           anyway</em>. The apps it installs are checked either way.</p>
+        <p>To check the exe first: its SHA-256 is <code class="hash">@EXE_SHA256@</code> whatever
+          it's named (PowerShell's <code>Get-FileHash</code> on the downloaded file shows it), and
+          <a href="https://www.virustotal.com/gui/file/@EXE_SHA256@">VirusTotal's scan of it</a> shows what antivirus engines make of it.</p>
       </details>
       <details>
         <summary>Why does it need administrator rights?</summary>
@@ -83,8 +86,8 @@
       <details>
         <summary>Does inicia collect any data?</summary>
         <p>No. It has no telemetry and sends nothing about you or your PC anywhere. It only
-          downloads installers, from their publishers, who see those downloads as they would from
-          your browser. Your picks on this site stay in your browser.</p>
+          downloads the catalog from this site and installers from their publishers, who see those
+          downloads as they would from your browser. Your picks on this site stay in your browser.</p>
       </details>
 
       <h2>Apps</h2>
@@ -143,11 +146,16 @@
           if the proxy asks for one. <a href="docs.html#proxy">More</a>.</p>
       </details>
       <details>
-        <summary>How is inicia different from Ninite or winget?</summary>
+        <summary>How is inicia different from Ninite, winget or UniGetUI?</summary>
         <p>Like Ninite, you pick apps on a web page and get one installer that sets them all up
           silently. Unlike it, inicia is open source, has a free command line, and takes catalogs of
           your own apps. winget is Microsoft's package manager, run from a terminal; inicia uses
           winget's public manifests as one of the places it learns about new versions.</p>
+        <p>UniGetUI is a window over winget and other package managers: you install it, and it
+          searches thousands of packages and keeps them updated in the background. inicia is
+          nothing to install, just the exe you downloaded, with a smaller catalog in which every
+          pinned installer's SHA-256 is checked, and it only updates when you run it again. It's
+          made for setting up a PC, or someone else's, in one go.</p>
       </details>
       <details>
         <summary>Who makes inicia?</summary>
@@ -162,7 +170,7 @@
       <p>inicia is free software under the MIT license ·
         <a href="https://github.com/adriandeleon/inicia">Source on GitHub</a> ·
         <a href="security.html">Security</a> · <a href="faq.html">FAQ</a> · <a href="apps.html">All apps, without JavaScript</a>.
-        App names and logos belong to their owners; inicia downloads each app from its publisher.</p>
+        App names and logos belong to their owners; inicia downloads each app from its publisher or an official mirror.</p>
       <p class="copyright">© 2026 Adrian De Leon ·
         <a href="https://adeleon.dev">adeleon.dev</a></p>
     </div>

@@ -80,7 +80,8 @@ final class GuiCommand implements Callable<Integer> {
         }
 
         List<App> apps = CatalogOptions.resolve(cat, wanted);
-        List<Step> steps = Planner.plan(apps, Platform.installed(), Platform.arch(), force);
+        List<String> asked = cat.expand(wanted);
+        List<Step> steps = Planner.plan(apps, Platform.installed(), Platform.arch(), force, asked);
         long toRun = steps.stream().filter(s -> s.action().runs()).count();
 
         try (WinFormsUi ui = WinFormsUi.open()) {
@@ -96,7 +97,7 @@ final class GuiCommand implements Callable<Integer> {
                 return 0;
             }
 
-            Path work = Files.createTempDirectory("inicia-");
+            Path work = Installation.workFolder();
             List<Engine.Result> results = run(ui, work, steps);
             // Retry failed runs the failed apps again, in the same window, as often as asked
             for (String answer; !(answer = ui.next()).equals(WinFormsUi.CLOSED); ) {
@@ -105,7 +106,7 @@ final class GuiCommand implements Callable<Integer> {
                 }
                 List<App> failed = results.stream().filter(r -> r.status() == Engine.Status.FAILED)
                         .map(Engine.Result::app).toList();
-                List<Step> again = Planner.plan(failed, Platform.installed(), Platform.arch(), force);
+                List<Step> again = Planner.plan(failed, Platform.installed(), Platform.arch(), force, asked);
                 ui.send(retryEvent(again));
                 List<Engine.Result> retried = run(ui, work, again);
                 results = merge(results, retried);
