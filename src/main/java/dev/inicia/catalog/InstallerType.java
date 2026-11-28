@@ -13,8 +13,9 @@ public enum InstallerType {
     /** Nullsoft (NSIS), and installers that take NSIS's /S, such as 7-Zip's. */
     NSIS(List.of("/S")),
     /**
-     * An MSIX package (Claude, ChatGPT), installed with PowerShell's Add-AppxPackage for the
-     * account that runs inicia. It's never run itself, so it takes no arguments.
+     * An MSIX package (Claude, ChatGPT), installed with PowerShell's Add-AppxPackage, always as
+     * the signed-in user: a package installs for the account that adds it. It's never run itself,
+     * so it takes no arguments.
      */
     MSIX(List.of()),
     /** Anything else: the catalog entry gives every argument. */

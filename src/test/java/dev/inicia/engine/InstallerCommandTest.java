@@ -34,6 +34,16 @@ class InstallerCommandTest {
     }
 
     @Test
+    void msixIsAddedByAHiddenPowerShell() {
+        Path msix = Path.of("C:/Users/O'Neil/AppData/Local/Temp/inicia-1/claude/Claude.msix");
+        List<String> cmd = InstallerCommand.build(installer(InstallerType.MSIX), msix, null);
+        assertThat(cmd.getFirst()).isEqualTo(InstallerCommand.system32("WindowsPowerShell", "v1.0", "powershell.exe").toString());
+        assertThat(cmd).containsSubsequence("-WindowStyle", "Hidden").containsSubsequence("-EncodedCommand");
+        String script = new String(java.util.Base64.getDecoder().decode(cmd.getLast()), java.nio.charset.StandardCharsets.UTF_16LE);
+        assertThat(script).contains("Add-AppxPackage -Path '" + msix.toString().replace("'", "''") + "'");
+    }
+
+    @Test
     void exitCodes() {
         assertThat(InstallerCommand.outcome(0)).isEqualTo(InstallerCommand.Outcome.OK);
         assertThat(InstallerCommand.outcome(3010)).isEqualTo(InstallerCommand.Outcome.OK_REBOOT);

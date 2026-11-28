@@ -113,11 +113,11 @@ inicia install my-tool --catalog my-catalog.json
 | `updatesWhileRunning` | `true` when its installer updates it while it's open: inicia doesn't wait for it to be closed |
 | `suite` | the family of apps it belongs to (`Vitrina`); the page shows "Part of the Vitrina Suite", and `suite-vitrina` selects them all |
 | `arch` | `x64`, `x86` or `arm64`. ARM64 machines fall back to x64, then x86 |
-| `type` | `msi` (msiexec `/qn /norestart`), `msix` (PowerShell's Add-AppxPackage, for the account that runs inicia; no `args`), `inno` (`/VERYSILENT /SUPPRESSMSGBOXES /NORESTART /SP-`), `nsis` (`/S`), or `exe` with your own `args` |
+| `type` | `msi` (msiexec `/qn /norestart`), `msix` (PowerShell's Add-AppxPackage, always as the signed-in user, as if `runAs` were `user`; no `args`), `inno` (`/VERYSILENT /SUPPRESSMSGBOXES /NORESTART /SP-`), `nsis` (`/S`), or `exe` with your own `args` |
 | `sha256` | the file's hash. Required unless `signer` is given |
 | `signer` | the Authenticode certificate's CN or O; the signature must also be valid and trusted |
 | `args` | extra arguments after the type's own |
-| `runAs` | `user`: run the installer as the signed-in user, without administrator rights, for installers that refuse to run elevated (Spotify's) |
+| `runAs` | `user`: run the installer as the signed-in user, without administrator rights: for installers that refuse to run elevated (Spotify's), and per-user ones (rustup), which would otherwise install for the administrator whose password was typed into the UAC prompt |
 | `size` | the download's size in bytes; shown on the page, and the progress total when the server doesn't say |
 
 Every `url` must be https, and redirects are never followed to plain http.

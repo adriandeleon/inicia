@@ -1,11 +1,21 @@
 package dev.inicia.windows;
 
+import dev.inicia.catalog.Arch;
+import dev.inicia.catalog.Installer;
+import dev.inicia.catalog.InstallerType;
 import dev.inicia.engine.InstalledApp;
+import dev.inicia.engine.InstallerCommand;
 import org.junit.jupiter.api.Test;
 
+import java.io.IOException;
+import java.net.URI;
+import java.nio.file.Path;
 import java.util.List;
+import java.util.Optional;
+import java.util.OptionalLong;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 class WindowsTest {
 
@@ -17,6 +27,24 @@ class WindowsTest {
                 new InstalledApp("Notepad++ (64-bit x64)", "8.9.9.1"),
                 new InstalledApp("No Version App", ""),
                 new InstalledApp("Éditeur", "1.0"));
+    }
+
+    @Test
+    void anMsixInstallFitsInAScheduledTasksArguments() throws Exception {
+        Installer msix = new Installer(Arch.ARM64, InstallerType.MSIX, URI.create("https://e.com/ChatGPT-arm64.msix"),
+                Optional.of("0".repeat(64)), Optional.empty(), List.of(), OptionalLong.empty(), false);
+        Path file = Path.of("C:\\Users\\Administrator.CONTOSO\\AppData\\Local\\Temp\\inicia-8135601874326940512\\chatgpt\\ChatGPT-arm64.msix");
+        List<String> cmd = InstallerCommand.build(msix, file, null);
+        String args = UserTask.arguments(cmd);
+        // base64 needs no quoting: the task gets the arguments exactly as built
+        assertThat(args).isEqualTo(String.join(" ", cmd.subList(1, cmd.size())));
+        assertThat(args.length()).isLessThan(UserTask.MAX_ARGUMENTS / 2);
+    }
+
+    @Test
+    void aCommandLineTooLongForATaskIsRefused() {
+        List<String> cmd = List.of("C:\\setup.exe", "x".repeat(UserTask.MAX_ARGUMENTS + 1));
+        assertThatThrownBy(() -> UserTask.arguments(cmd)).isInstanceOf(IOException.class).hasMessageContaining("too long");
     }
 
     @Test

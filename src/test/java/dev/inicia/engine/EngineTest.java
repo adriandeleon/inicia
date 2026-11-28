@@ -176,8 +176,11 @@ class EngineTest {
         List<String> how = new ArrayList<>();
         ProcessRunner runner = new ProcessRunner() {
             @Override public int run(List<String> command, java.time.Duration t) { how.add("admin"); return 0; }
-            @Override public int runAsUser(List<String> command, java.time.Duration t) {
+            @Override public int runAsUser(List<String> command, Path file, java.time.Duration t) {
                 how.add("user " + command.getLast());
+                // the file the user is given read access to is the one the command runs
+                assertThat(command.getFirst()).isEqualTo(file.toString());
+                assertThat(file).exists();
                 installed.add(new InstalledApp("Tool", "2.0"));
                 return 0;
             }
@@ -187,6 +190,56 @@ class EngineTest {
         assertThat(how).containsExactly("user /silent");
         assertThat(results.getFirst().status()).isEqualTo(Engine.Status.INSTALLED);
         assertThat(output.toString(StandardCharsets.UTF_8)).contains("installing (exe, silent, as the signed-in user)");
+    }
+
+    @Test
+    void anMsixPackageAlwaysInstallsAsTheSignedInUser() throws Exception {
+        byte[] content = "msix".getBytes(StandardCharsets.UTF_8);
+        Path tmp = Files.write(work.resolve("x"), content);
+        Catalog catalog = CatalogReader.read("t", """
+                { "catalog": 1, "apps": [ { "id": "tool", "name": "Tool", "version": "2.0",
+                  "installers": [ { "arch": "x64", "type": "msix", "url": "https://example.com/Tool.msix",
+                    "sha256": "%s" } ] } ] }
+                """.formatted(Downloader.sha256(tmp)));
+        List<Path> files = new ArrayList<>();
+        ProcessRunner runner = new ProcessRunner() {
+            @Override public int run(List<String> command, java.time.Duration t) {
+                throw new AssertionError("an msix package was added as administrator");
+            }
+            @Override public int runAsUser(List<String> command, Path file, java.time.Duration t) {
+                files.add(file);
+                // signed-in user's packages are what the engine reads back afterwards
+                installed.add(new InstalledApp("Tool", "2.0"));
+                return 0;
+            }
+        };
+        List<Engine.Result> results = run(catalog, downloads(content), Authenticodes.none(), runner);
+        assertThat(files).singleElement().satisfies(f -> assertThat(f.getFileName()).hasToString("Tool.msix"));
+        assertThat(results.getFirst().detail()).isEqualTo("installed 2.0");
+        assertThat(output.toString(StandardCharsets.UTF_8)).contains("installing (msix, silent, as the signed-in user)");
+    }
+
+    @Test
+    void anMsiRunAsTheUserKeepsNoLogTheyCouldNotWrite() throws Exception {
+        byte[] content = "msi".getBytes(StandardCharsets.UTF_8);
+        Path tmp = Files.write(work.resolve("x"), content);
+        Catalog catalog = CatalogReader.read("t", """
+                { "catalog": 1, "apps": [ { "id": "tool", "name": "Tool", "version": "2.0",
+                  "installers": [ { "arch": "x64", "type": "msi", "url": "https://example.com/tool.msi",
+                    "sha256": "%s", "runAs": "user" } ] } ] }
+                """.formatted(Downloader.sha256(tmp)));
+        ProcessRunner runner = new ProcessRunner() {
+            @Override public int run(List<String> command, java.time.Duration t) {
+                throw new AssertionError("run as administrator");
+            }
+            @Override public int runAsUser(List<String> command, Path file, java.time.Duration t) {
+                ran.add(command);
+                installed.add(new InstalledApp("Tool", "2.0"));
+                return 0;
+            }
+        };
+        run(catalog, downloads(content), Authenticodes.none(), runner);
+        assertThat(ran).singleElement().satisfies(cmd -> assertThat(cmd).doesNotContain("/l*v"));
     }
 
     @Test

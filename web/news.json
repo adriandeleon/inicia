@@ -1,6 +1,16 @@
 [
   {
     "date": "2026-11-28",
+    "title": "Per-user apps install for the person at the PC",
+    "text": "Claude, ChatGPT and Rustup install for one Windows account. On a PC whose user isn't an administrator, where a parent or admin types their password into the Windows prompt, they used to install for that administrator, and the person at the PC never saw them. inicia now runs them as the signed-in user, as it already did Spotify and Slack, and checks what's installed for that person, not for the administrator.",
+    "apps": [
+      "claude",
+      "chatgpt",
+      "rust"
+    ]
+  },
+  {
+    "date": "2026-11-28",
     "title": "Details in the compact view",
     "text": "In the compact view, hover over an app to see what its card says, or click the small arrow at the end of its row to open the full card: description, release date, download size, license and notes. The view you pick, cards or compact, is remembered for your next visit.",
     "apps": []

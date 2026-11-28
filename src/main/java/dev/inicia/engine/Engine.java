@@ -100,9 +100,12 @@ public final class Engine {
             progress.phase(app, Progress.Phase.INSTALLING);
             progress.line("  installing (" + installer.type().id() + ", silent"
                     + (installer.asUser() ? ", as the signed-in user" : "") + ")");
-            Path msiLog = installer.type() == InstallerType.MSI ? dir.resolve("msiexec.log") : null;
+            // the user can't write to this folder, so msiexec run as them keeps no log
+            Path msiLog = installer.type() == InstallerType.MSI && !installer.asUser() ? dir.resolve("msiexec.log") : null;
             List<String> command = InstallerCommand.build(installer, file, msiLog);
-            int code = installer.asUser() ? runner.runAsUser(command, INSTALL_TIMEOUT) : runner.run(command, INSTALL_TIMEOUT);
+            int code = installer.asUser()
+                    ? runner.runAsUser(command, file, INSTALL_TIMEOUT)
+                    : runner.run(command, INSTALL_TIMEOUT);
             InstallerCommand.Outcome outcome = InstallerCommand.outcome(code);
             if (outcome == InstallerCommand.Outcome.FAILED) {
                 String why = InstallerCommand.explain(code).map(s -> ": " + s).orElse("");

@@ -207,11 +207,11 @@ inicia install my-tool --catalog my-catalog.json</code></pre>
               <tr><td><code>updatesWhileRunning</code></td><td><code>true</code> when its installer updates it while it's open (Chrome): inicia doesn't wait for it to be closed.</td></tr>
               <tr><td><code>suite</code></td><td>The family of apps it belongs to; the card says "Part of the … Suite", and <code>suite-&lt;name&gt;</code> selects them all.</td></tr>
               <tr><td><code>arch</code></td><td><code>x64</code>, <code>x86</code> or <code>arm64</code>. ARM64 PCs fall back to x64, then x86.</td></tr>
-              <tr><td><code>type</code></td><td><code>msi</code>, <code>msix</code> (installed with Add-AppxPackage, for the account that runs inicia), <code>inno</code> (Inno Setup), <code>nsis</code> (<code>/S</code>), or <code>exe</code> with its own <code>args</code>.</td></tr>
+              <tr><td><code>type</code></td><td><code>msi</code>, <code>msix</code> (installed with Add-AppxPackage, always as the signed-in Windows user), <code>inno</code> (Inno Setup), <code>nsis</code> (<code>/S</code>), or <code>exe</code> with its own <code>args</code>.</td></tr>
               <tr><td><code>sha256</code></td><td>The file's hash. Required unless <code>signer</code> is given.</td></tr>
               <tr><td><code>signer</code></td><td>The signing certificate's name (CN or O).</td></tr>
               <tr><td><code>args</code></td><td>Extra arguments after the type's own silent ones.</td></tr>
-              <tr><td><code>runAs</code></td><td><code>user</code>: run this installer as the signed-in Windows user, without administrator rights, for installers that refuse to run elevated (Spotify's).</td></tr>
+              <tr><td><code>runAs</code></td><td><code>user</code>: run this installer as the signed-in Windows user, without administrator rights: for installers that refuse to run elevated (Spotify's), and per-user ones (rustup), which would otherwise install for the administrator whose password was typed into the UAC prompt.</td></tr>
               <tr><td><code>size</code></td><td>The download's size in bytes; shown on the card.</td></tr>
             </tbody>
           </table>
@@ -220,11 +220,13 @@ inicia install my-tool --catalog my-catalog.json</code></pre>
           <ul>
             <li><strong>Docker Desktop:</strong> installing it accepts the Docker Subscription
               Service Agreement; larger companies need a paid plan. It also needs WSL 2.</li>
-            <li><strong>Slack and Spotify</strong> install for one Windows account, not for every
-              account on the PC. Their installers refuse administrator rights, so inicia runs them
-              as the person signed in to Windows.</li>
-            <li><strong>Claude and ChatGPT</strong> are MSIX packages: they install for the
-              Windows account that runs inicia, and need Windows 10 version 2004 or later.</li>
+            <li><strong>Slack, Spotify, Claude, ChatGPT and Rustup</strong> install for one
+              Windows account, not for every account on the PC, so inicia runs their installers as
+              the person signed in to Windows, without administrator rights. On a PC where
+              someone else types an administrator's password into the Windows prompt, they still
+              install for the person at the PC, not for the administrator.</li>
+            <li><strong>Claude and ChatGPT</strong> are MSIX packages, and need Windows 10
+              version 2004 or later.</li>
             <li><strong>Yaak</strong> is free for personal use; using it at work needs a paid
               license.</li>
             <li><strong>Python and the .NET SDK</strong> install side by side with other versions,
