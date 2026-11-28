@@ -122,8 +122,10 @@ Every `url` must be https, and redirects are never followed to plain http.
   every selection. It also gives the `inicia install …` command and an `apps.txt`, and keeps the
   selection in the address (`#7zip,vlc`) for sharing. The page and the exe must be on the same
   origin, or browsers ignore the download name.
-- `news.html`: new apps, from `news.json`. Add an entry there when apps are added
-  (`tools/check-site.py` checks every app has one). The home page shows the latest five.
+- `news.html`: what's new, from `news.json`. Every change people will notice gets an entry, in
+  the same pull request: new apps (`tools/check-site.py` checks every app has one), and changes
+  to the site, the window or how inicia installs. The home page shows the latest five, and
+  `feed.xml` carries them all.
 - `security.html`: what inicia checks, what it never does, and how to report a problem.
 - `excluded.json`: apps people look for that inicia can't include, and why; the picker's search
   shows the reason.
