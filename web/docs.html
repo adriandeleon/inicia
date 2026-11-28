@@ -29,7 +29,7 @@
   <main class="page">
     <div class="wrap">
       <h1>How inicia works</h1>
-      <p class="lede">One small program installs the Windows apps you pick: silently, each download
+      <p class="lede">One program installs the Windows apps you pick: silently, each download
         checked before it runs, with nothing extra.</p>
 
       <div class="docs-layout">
@@ -53,9 +53,11 @@
           <p>Tick apps on the <a href="./">Apps page</a> and select <strong>Get your
             installer</strong>. Every download is the same <code>inicia.exe</code>; only its name
             changes: <code>inicia_7zip_vlc_python.exe</code>. The name is the list of apps, so
-            <strong>keep it as it is</strong>. A browser's <code> (1)</code> is fine. A whole
-            category or suite goes in the name as one word (<code>inicia_cat-media_suite-vitrina.exe</code>), and
-            <strong>Select all</strong> gives <code>inicia_all.exe</code>.</p>
+            <strong>keep it as it is</strong>. A browser's <code> (1)</code> is fine. Only when the
+            list is too long for a file name does a whole category or suite go in as one word
+            (<code>inicia_cat-media_suite-vitrina.exe</code>), or everything as
+            <code>inicia_all.exe</code>; those install every app in them when they run, including
+            ones added since, and the page says so.</p>
           <p>Run it. Installers need administrator rights, so Windows asks for them; then inicia's
             window shows each app's progress and one bar for the whole run. <strong>Show
             details</strong> shows everything it does (<strong>Copy details</strong> copies it), and
@@ -124,8 +126,8 @@
             <code>catalog.json.sig</code>: an Ed25519 signature made when the site is published,
             with a key only the site's publishing job holds. The exe has the matching public key
             built in. It takes the fetched catalog only when the signature matches, the catalog is
-            no older than the one built into the exe (so an old catalog can't be replayed to roll
-            versions back), and it has every app you picked. Otherwise it says why in its log and
+            no older than the one built into the exe (so it can never take you back to versions older
+            than the exe's own), and it has every app you picked. Otherwise it says why in its log and
             uses its built-in catalog. <code>--built-in-catalog</code> skips the fetch.</p>
 
           <h2 id="proxy">Behind a proxy</h2>
@@ -304,7 +306,7 @@ inicia install my-tool --catalog my-catalog.json</code></pre>
       <p>inicia is free software under the MIT license ·
         <a href="https://github.com/adriandeleon/inicia">Source on GitHub</a> ·
         <a href="security.html">Security</a> · <a href="faq.html">FAQ</a> · <a href="apps.html">All apps, without JavaScript</a>.
-        App names and logos belong to their owners; inicia downloads each app from its publisher.</p>
+        App names and logos belong to their owners; inicia downloads each app from its publisher or an official mirror.</p>
       <p class="copyright">© 2026 Adrian De Leon ·
         <a href="https://adeleon.dev">adeleon.dev</a></p>
     </div>

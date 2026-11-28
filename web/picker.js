@@ -1,8 +1,9 @@
 // The picker: reads catalog.json (the same file built into inicia.exe), lets you tick apps, and
 // offers inicia.exe under a name that carries the selection: inicia_7zip_vlc.exe. The exe reads
 // its own name (Selection.fromFileName), so one file on a static host serves every selection.
-// A whole category goes in the name as cat-<category>, and everything as "all"
-// (Catalog.expand), so even large selections keep a short name.
+// The name lists the ticked apps by id. Only when that's too long for a file name do whole
+// categories go in as cat-<category>, suites as suite-<suite> and everything as "all"
+// (Catalog.expand), and the page says those take in apps added to the catalog later.
 "use strict";
 
 const EXE = "inicia.exe";
@@ -40,12 +41,14 @@ function suites() {
 }
 
 /**
- * The selection as the exe reads it: "all", whole suites as suite-…, whole categories as cat-…,
- * and the other apps by id. The exe expands each the same way (Catalog.expand).
+ * The selection as the exe reads it: the ticked apps by id, so a saved file installs just what was
+ * ticked. When that name is too long, whole suites as suite-…, whole categories as cat-… and
+ * everything as "all", which the exe expands against the catalog it runs with (Catalog.expand).
  */
 function selectionTokens() {
   const ids = selectedIds();
-  if (ids.length > 0 && ids.length === state.apps.length) return ["all"];
+  if (fileName(ids).length <= MAX_NAME) return ids;
+  if (ids.length === state.apps.length) return ["all"];
   const tokens = [];
   const covered = new Set();
   const whole = (apps) => apps.every((a) => state.selected.has(a.id));
@@ -96,6 +99,25 @@ function formatSize(bytes) {
 function nameOf(id) {
   const app = state.apps.find((a) => a.id === id);
   return app ? app.name : id;
+}
+
+/**
+ * The ticked apps, then the ones they need that weren't ticked, as the exe adds them, each with
+ * the ticked app that brings it in.
+ */
+function withRequirements(ids) {
+  const out = ids.map((id) => ({ id, neededBy: null }));
+  const seen = new Set(ids);
+  for (let i = 0; i < out.length; i++) {
+    const app = state.apps.find((a) => a.id === out[i].id);
+    for (const r of (app && app.requires) || []) {
+      if (!seen.has(r)) {
+        seen.add(r);
+        out.push({ id: r, neededBy: out[i].neededBy || out[i].id });
+      }
+    }
+  }
+  return out;
 }
 
 function select(apps, on) {
@@ -241,8 +263,15 @@ function update() {
   const tokens = selectionTokens();
   const name = fileName(tokens);
   const tooLong = name.length > MAX_NAME;
-  const notes = state.apps.filter((a) => state.selected.has(a.id) && a.note).map((a) => a.name + ": " + a.note);
+  // notes of the apps that come along too: Rustup brings Visual Studio Build Tools and its license
+  const notes = withRequirements(ids).map(({ id, neededBy }) => ({ app: state.apps.find((a) => a.id === id), neededBy }))
+    .filter(({ app }) => app && app.note)
+    .map(({ app, neededBy }) => app.name + (neededBy ? " (needed by " + nameOf(neededBy) + ")" : "") + ": " + app.note);
   if (tooLong) notes.unshift("That's too many apps for one file name. Download apps.txt and run: inicia install -f apps.txt");
+  else if (tokens.some((t) => t === "all" || t.startsWith("cat-") || t.startsWith("suite-"))) {
+    notes.unshift("To keep the file's name short, it names whole categories: it installs every app in them "
+      + "when it runs, including any added to the catalog later. For exactly these apps, use apps.txt.");
+  }
   const note = document.getElementById("note");
   note.hidden = notes.length === 0;
   note.textContent = notes.join(" ");

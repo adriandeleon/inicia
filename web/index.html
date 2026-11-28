@@ -4,7 +4,7 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>inicia: install the apps you pick, in one go</title>
-  <meta name="description" content="Pick Windows apps and get one installer that sets them all up silently, checked against their publishers' hashes and signatures, with no bundled extras.">
+  <meta name="description" content="Pick Windows apps and get one installer that sets them all up silently, checked against pinned hashes or their publishers' signatures, with no bundled extras.">
   <script src="theme.js"></script>
   <link rel="icon" href="favicon.ico" sizes="32x32">
   <link rel="icon" href="favicon.svg" type="image/svg+xml">
@@ -32,9 +32,10 @@
     <div class="wrap hero-inner">
       <div class="hero-text">
         <h1>Set up a Windows PC in one go.</h1>
-        <p class="lede">Tick the apps you want and download one small installer. It installs every
-          app silently, checks each download against its publisher's hash or signature first, and
-          never adds toolbars or other extras. Run it again later and it updates what's out of date.</p>
+        <p class="lede">Tick the apps you want and download one installer. It installs every app
+          silently, checks each download against its pinned SHA-256 or its publisher's signature
+          first, and never adds toolbars or other extras. Run it again later and it upgrades the apps
+          pinned to a version; browsers and the like keep updating themselves.</p>
         <p class="hero-actions">
           <a class="primary button" href="#apps-heading">Pick your apps</a>
           <a class="secondary button" href="docs.html">How it works</a>
@@ -79,8 +80,8 @@
       <div class="band">
         <h2>inicia will</h2>
         <ul class="promises">
-          <li>download every app from its publisher, over https only</li>
-          <li>check each download against the publisher's SHA-256 or code signature before running it, and stop if it doesn't match</li>
+          <li>download every app from its publisher or an official mirror, over https only</li>
+          <li>check each download against its pinned SHA-256 or its publisher's code signature before running it, and stop if it doesn't match</li>
           <li>never install toolbars, trials or other extras</li>
           <li>install silently, with no wizards to click through</li>
           <li>leave your desktop alone where the installer lets it: no new shortcuts there</li>
@@ -132,7 +133,7 @@
       <p>inicia is free software under the MIT license ·
         <a href="https://github.com/adriandeleon/inicia">Source on GitHub</a> ·
         <a href="security.html">Security</a> · <a href="faq.html">FAQ</a> · <a href="apps.html">All apps, without JavaScript</a>.
-        App names and logos belong to their owners; inicia downloads each app from its publisher.</p>
+        App names and logos belong to their owners; inicia downloads each app from its publisher or an official mirror.</p>
       <p class="copyright">© 2026 Adrian De Leon ·
         <a href="https://adeleon.dev">adeleon.dev</a></p>
     </div>

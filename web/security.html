@@ -50,8 +50,8 @@
       <p>Each run, inicia fetches the latest catalog from this site, so a saved exe installs
         current versions. It's only taken when its Ed25519 signature matches the public key built
         into the exe (the private key exists only as a secret of the site's publishing job), when
-        it's no older than the exe's own catalog, so an old one can't be replayed to roll versions
-        back, and when this inicia can read it. Anything else, and inicia uses the catalog built
+        it's no older than the exe's own catalog, so it can never take you back to versions older
+        than the exe's own, and when this inicia can read it. Anything else, and inicia uses the catalog built
         into it.</p>
 
       <h2>What inicia never does</h2>
@@ -59,7 +59,7 @@
         <li>install toolbars, trials or anything you didn't pick: an installer that bundles offers
           doesn't go in the catalog;</li>
         <li>run a download it couldn't check;</li>
-        <li>send anything about you or your PC anywhere: it downloads installers, nothing else;</li>
+        <li>send anything about you or your PC anywhere: it downloads the catalog from this site and installers from their publishers, nothing else;</li>
         <li>restart Windows.</li>
       </ul>
 
@@ -89,7 +89,7 @@
       <p>inicia is free software under the MIT license ·
         <a href="https://github.com/adriandeleon/inicia">Source on GitHub</a> ·
         <a href="security.html">Security</a> · <a href="faq.html">FAQ</a> · <a href="apps.html">All apps, without JavaScript</a>.
-        App names and logos belong to their owners; inicia downloads each app from its publisher.</p>
+        App names and logos belong to their owners; inicia downloads each app from its publisher or an official mirror.</p>
       <p class="copyright">© 2026 Adrian De Leon ·
         <a href="https://adeleon.dev">adeleon.dev</a></p>
     </div>
