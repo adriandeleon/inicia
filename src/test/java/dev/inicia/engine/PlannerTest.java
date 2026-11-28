@@ -53,10 +53,11 @@ class PlannerTest {
 
     @Test
     void architectureFallback() {
-        // ARM64 has its own 7-Zip, and runs Notepad++'s x64 build under emulation
+        // ARM64 has its own 7-Zip, and runs VLC's x64 build under emulation
+        App vlc = catalog.app("vlc").orElseThrow();
         assertThat(Planner.step(sevenZip, List.of(), Arch.ARM64, false).installer().orElseThrow().arch()).isEqualTo(Arch.ARM64);
-        assertThat(Planner.step(npp, List.of(), Arch.ARM64, false).installer().orElseThrow().arch()).isEqualTo(Arch.X64);
+        assertThat(Planner.step(vlc, List.of(), Arch.ARM64, false).installer().orElseThrow().arch()).isEqualTo(Arch.X64);
         // a 32-bit Windows can't run either
-        assertThat(Planner.step(npp, List.of(), Arch.X86, false).action()).isEqualTo(Step.Action.NO_INSTALLER);
+        assertThat(Planner.step(vlc, List.of(), Arch.X86, false).action()).isEqualTo(Step.Action.NO_INSTALLER);
     }
 }

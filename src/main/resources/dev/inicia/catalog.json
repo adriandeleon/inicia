@@ -44,6 +44,14 @@
           "size": 7048536,
           "sha256": "ce3267f5c4e7e42f847e00f4b20234da6150647203033cdde34a69593efc3152",
           "signer": "NOTEPAD++"
+        },
+        {
+          "arch": "arm64",
+          "type": "nsis",
+          "url": "https://github.com/notepad-plus-plus/notepad-plus-plus/releases/download/v8.9.9.1/npp.8.9.9.1.Installer.arm64.exe",
+          "size": 6717024,
+          "sha256": "e5ac20348d83693a2816f4ed8e4a3118d5759f258af07c8cec525d1e0cc026e9",
+          "signer": "NOTEPAD++"
         }
       ]
     },
@@ -63,6 +71,13 @@
           "url": "https://the.earth.li/~sgtatham/putty/0.85/w64/putty-64bit-0.85-installer.msi",
           "size": 3846144,
           "sha256": "2213ebacf962b709411d654a40087508a694756bc4e41c5a1c24ad86596b2511"
+        },
+        {
+          "arch": "arm64",
+          "type": "msi",
+          "url": "https://the.earth.li/~sgtatham/putty/0.85/wa64/putty-arm64-0.85-installer.msi",
+          "size": 3303936,
+          "sha256": "f26059b6f6cfa7badd59a1f133af4338ad3ec68e8b0aeb0ec1dfd7d63e1c66d4"
         }
       ]
     },
@@ -100,6 +115,14 @@
           "args": ["/DesktopShortcut=false"],
           "url": "https://download.mozilla.org/?product=firefox-latest-ssl&os=win64&lang=en-US",
           "size": 96488024,
+          "signer": "Mozilla Corporation"
+        },
+        {
+          "arch": "arm64",
+          "type": "nsis",
+          "args": ["/DesktopShortcut=false"],
+          "url": "https://download.mozilla.org/?product=firefox-latest-ssl&os=win64-aarch64&lang=en-US",
+          "size": 92522224,
           "signer": "Mozilla Corporation"
         }
       ]
@@ -230,7 +253,7 @@
       "suite": "Vitrina",
       "category": "Programming",
       "license": "MIT",
-      "description": "The way to get Java (a JDK from 20+ vendors), Maven, Gradle or sbt: jkit installs and switches them; installs for the account that runs inicia",
+      "description": "The way to get Java (a JDK from 20+ vendors), Maven, Gradle or sbt: jkit installs and switches them; installs for the signed-in user",
       "homepage": "https://jkit-project.dev",
       "version": "0.6.0",
       "released": "2026-11-27",
@@ -240,7 +263,8 @@
           "type": "msi",
           "url": "https://github.com/adriandeleon/jkit/releases/download/v0.6.0/jkit-0.6.0-windows-x64.msi",
           "size": 11636736,
-          "sha256": "105bbb8b3c7b239c25119cc884dd20c57c24e902f15d0c6045405ebec84008a0"
+          "sha256": "105bbb8b3c7b239c25119cc884dd20c57c24e902f15d0c6045405ebec84008a0",
+          "runAs": "user"
         }
       ]
     },
@@ -394,7 +418,7 @@
       "homepage": "https://dotnet.microsoft.com/",
       "version": "10.0.404",
       "released": "2026-11-10",
-      "detect": { "displayName": "(?i)^Microsoft \\.NET SDK 10\\.0\\.404 \\((x64|arm64)\\)" },
+      "detect": { "displayName": "(?i)^Microsoft \\.NET SDK \\d+\\.\\d+\\.\\d+ \\((x64|arm64)\\)" },
       "installers": [
         {
           "arch": "x64",
@@ -425,7 +449,7 @@
       "homepage": "https://www.python.org/",
       "version": "3.15.2",
       "released": "2026-10-26",
-      "detect": { "displayName": "^Python 3\\.15\\.2 \\((64-bit|ARM64)\\)" },
+      "detect": { "displayName": "^Python 3\\.\\d+\\.\\d+ \\((64-bit|ARM64)\\)" },
       "installers": [
         {
           "arch": "x64",

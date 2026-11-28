@@ -269,8 +269,8 @@ function update() {
     .map(({ app, neededBy }) => app.name + (neededBy ? " (needed by " + nameOf(neededBy) + ")" : "") + ": " + app.note);
   if (tooLong) notes.unshift("That's too many apps for one file name. Download apps.txt and run: inicia install -f apps.txt");
   else if (tokens.some((t) => t === "all" || t.startsWith("cat-") || t.startsWith("suite-"))) {
-    notes.unshift("To keep the file's name short, it names whole categories: it installs every app in them "
-      + "when it runs, including any added to the catalog later. For exactly these apps, use apps.txt.");
+    notes.unshift("To keep the file's name short, it names whole categories (or the whole catalog): it installs "
+      + "every app in them when it runs, including any added to the catalog later. For exactly these apps, use apps.txt.");
   }
   const note = document.getElementById("note");
   note.hidden = notes.length === 0;
