@@ -679,7 +679,7 @@
       "name": "Rustup",
       "category": "Programming",
       "license": "MIT OR Apache-2.0",
-      "description": "Rust's installer, with the latest stable Rust, which it downloads while installing; installs for the account that runs inicia",
+      "description": "Rust's installer, with the latest stable Rust, which it downloads while installing; installs for the signed-in user",
       "homepage": "https://www.rust-lang.org/",
       "version": "1.29.3",
       "released": "2026-11-03",
@@ -692,7 +692,8 @@
           "url": "https://static.rust-lang.org/rustup/archive/1.29.3/x86_64-pc-windows-msvc/rustup-init.exe",
           "size": 12839424,
           "sha256": "38027d51d69a5d05493627a0634dbea52d6cd793c8f072d2373d3f4163eec7db",
-          "args": ["-y", "--default-toolchain", "stable", "--profile", "default"]
+          "args": ["-y", "--default-toolchain", "stable", "--profile", "default"],
+          "runAs": "user"
         },
         {
           "arch": "arm64",
@@ -700,7 +701,8 @@
           "url": "https://static.rust-lang.org/rustup/archive/1.29.3/aarch64-pc-windows-msvc/rustup-init.exe",
           "size": 11361792,
           "sha256": "407e0d72f81d26a01f9d032b8317908cbb2917ba22765474b682b41390792ad9",
-          "args": ["-y", "--default-toolchain", "stable", "--profile", "default"]
+          "args": ["-y", "--default-toolchain", "stable", "--profile", "default"],
+          "runAs": "user"
         }
       ]
     },
@@ -752,7 +754,7 @@
       "name": "Claude",
       "category": "AI assistants",
       "license": "Proprietary",
-      "description": "Anthropic's AI assistant, as a desktop app; installs for the account that runs inicia",
+      "description": "Anthropic's AI assistant, as a desktop app; installs for the signed-in user",
       "homepage": "https://claude.com/download",
       "version": "6.28899.6",
       "released": "2026-11-20",
@@ -780,7 +782,7 @@
       "name": "ChatGPT",
       "category": "AI assistants",
       "license": "Proprietary",
-      "description": "OpenAI's AI assistant, as a desktop app; installs for the account that runs inicia",
+      "description": "OpenAI's AI assistant, as a desktop app; installs for the signed-in user",
       "homepage": "https://chatgpt.com/download/",
       "version": "26.1120.6357.0",
       "released": "2026-11-25",

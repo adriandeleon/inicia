@@ -52,9 +52,9 @@ final class Installation {
             }
 
             @Override
-            public int runAsUser(java.util.List<String> command, java.time.Duration timeout)
+            public int runAsUser(java.util.List<String> command, Path file, java.time.Duration timeout)
                     throws java.io.IOException, InterruptedException {
-                java.util.OptionalInt code = dev.inicia.windows.UserTask.run(command, timeout);
+                java.util.OptionalInt code = dev.inicia.windows.UserTask.run(command, file, timeout);
                 return code.isPresent() ? code.getAsInt() : system.run(command, timeout);
             }
         };

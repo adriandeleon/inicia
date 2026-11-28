@@ -33,9 +33,12 @@ public final class InstallerCommand {
                 cmd.add(msiLog.toString());
             }
         } else if (installer.type() == InstallerType.MSIX) {
-            // Add-AppxPackage, for the account this runs as; the script goes base64-encoded, so no
-            // quoting survives the command line. The exit code is the deployment's HRESULT, which
-            // Windows PowerShell only puts in the message ("Deployment failed with HRESULT: 0x80073D02")
+            // Add-AppxPackage, for the account this runs as: an msix installer always runs as the
+            // signed-in user, through a scheduled task whose console window -WindowStyle hides (with
+            // nobody signed in it runs from inicia instead, and there's no desktop to hide it from).
+            // The script goes base64-encoded, so no quoting survives the command line. The exit code is
+            // the deployment's HRESULT, which Windows PowerShell only puts in the message
+            // ("Deployment failed with HRESULT: 0x80073D02")
             String path = file.toString().replace("'", "''");
             String script = "$ProgressPreference = 'SilentlyContinue'; $ErrorActionPreference = 'Stop'; "
                     + "try { Add-AppxPackage -Path '" + path + "'; exit 0 } "
@@ -43,7 +46,7 @@ public final class InstallerCommand {
                     + "if ($_.Exception.Message -match 'HRESULT: 0x([0-9A-Fa-f]{8})') { $h = [Convert]::ToInt32($Matches[1], 16) }; "
                     + "if ($h -eq 0) { $h = 1 }; exit $h }";
             cmd.add(system32("WindowsPowerShell", "v1.0", "powershell.exe").toString());
-            cmd.addAll(List.of("-NoProfile", "-NonInteractive", "-ExecutionPolicy", "Bypass", "-EncodedCommand",
+            cmd.addAll(List.of("-NoProfile", "-NonInteractive", "-WindowStyle", "Hidden", "-ExecutionPolicy", "Bypass", "-EncodedCommand",
                     java.util.Base64.getEncoder().encodeToString(script.getBytes(java.nio.charset.StandardCharsets.UTF_16LE))));
             return cmd;
         } else {

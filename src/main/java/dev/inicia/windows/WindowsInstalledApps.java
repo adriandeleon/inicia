@@ -9,17 +9,28 @@ import java.util.List;
 import java.util.Map;
 
 /**
- * What Settings > Apps lists: the Uninstall keys of 64-bit and 32-bit programs for the machine,
- * and the current user's, then the current user's MSIX packages (by package name: Claude,
- * OpenAI.Codex). Entries marked SystemComponent are hidden there and skipped here too.
+ * What Settings > Apps lists for the person at the PC: the Uninstall keys of 64-bit and 32-bit
+ * programs for the machine, and the signed-in user's, then the signed-in user's MSIX packages (by
+ * package name: Claude, OpenAI.Codex). Entries marked SystemComponent are hidden there and skipped
+ * here too. The signed-in user is the owner of the session's Explorer, as for {@link UserTask}:
+ * over UAC's "over the shoulder" prompt inicia runs as an administrator who isn't them, and what
+ * it installs as them (MSIX packages, rustup, Spotify) is in their part of the registry. With
+ * nobody signed in (a service, CI), it's the account inicia runs as.
  */
 public final class WindowsInstalledApps implements InstalledApps {
 
-    private static final String SCRIPT = """
-            $ErrorActionPreference = 'SilentlyContinue'
+    private static final String SCRIPT = "$ErrorActionPreference = 'SilentlyContinue'\n" + UserTask.SIGNED_IN_SHELL + """
+            $me = [Security.Principal.WindowsIdentity]::GetCurrent().User.Value
+            $sid = $me
+            if ($shell) {
+              $owner = (Invoke-CimMethod -InputObject $shell -MethodName GetOwnerSid).Sid
+              if ($owner) { $sid = $owner }
+            }
+            # the user's hive is loaded while they're signed in; HKCU is the administrator's
+            $user = if ($sid -eq $me) { 'HKCU:\\Software' } else { "Registry::HKEY_USERS\\$sid\\Software" }
             $keys = 'HKLM:\\SOFTWARE\\Microsoft\\Windows\\CurrentVersion\\Uninstall\\*',
                     'HKLM:\\SOFTWARE\\WOW6432Node\\Microsoft\\Windows\\CurrentVersion\\Uninstall\\*',
-                    'HKCU:\\Software\\Microsoft\\Windows\\CurrentVersion\\Uninstall\\*'
+                    "$user\\Microsoft\\Windows\\CurrentVersion\\Uninstall\\*"
             Get-ItemProperty -Path $keys |
               Where-Object { $_.DisplayName -and $_.SystemComponent -ne 1 } |
               ForEach-Object {
@@ -32,7 +43,9 @@ public final class WindowsInstalledApps implements InstalledApps {
                 }
                 [string]$_.DisplayName + "`t" + [string]$_.DisplayVersion + "`t" + $dir
               }
-            Get-AppxPackage | Where-Object { -not $_.IsFramework } |
+            # another user's packages need administrator rights, which inicia has when they differ
+            $packages = if ($sid -eq $me) { Get-AppxPackage } else { Get-AppxPackage -User $sid }
+            $packages | Where-Object { -not $_.IsFramework } |
               ForEach-Object { [string]$_.Name + "`t" + [string]$_.Version + "`t" + [string]$_.InstallLocation }
             # an Uninstall entry that can't be read is skipped (SilentlyContinue), but it still
             # leaves $? false, and PowerShell would exit with 1: the list above is complete anyway

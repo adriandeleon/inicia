@@ -12,10 +12,14 @@ public interface ProcessRunner {
     int run(List<String> command, Duration timeout) throws IOException, InterruptedException;
 
     /**
-     * Runs it as the signed-in user, without administrator rights, for installers that refuse to
-     * run elevated. Where there's no such user to run it as, it runs the usual way.
+     * Runs it as the signed-in user, without administrator rights: for installers that refuse to
+     * run elevated, and for per-user ones, which would otherwise install for the administrator
+     * when that's another account. Where there's no such user to run it as, it runs the usual way.
+     *
+     * @param file the installer the command opens, which the user must be able to read
      */
-    default int runAsUser(List<String> command, Duration timeout) throws IOException, InterruptedException {
+    default int runAsUser(List<String> command, java.nio.file.Path file, Duration timeout)
+            throws IOException, InterruptedException {
         return run(command, timeout);
     }
 

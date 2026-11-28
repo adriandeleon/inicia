@@ -17,7 +17,9 @@ import java.util.Optional;
  * @param size   the download's size in bytes, when the catalog gives it: shown on the site, and the
  *               total for progress when the server doesn't say
  * @param asUser run it as the signed-in user, without administrator rights ("runAs": "user"):
- *               some installers refuse to run elevated, such as Spotify's
+ *               some installers refuse to run elevated, such as Spotify's, and per-user ones
+ *               would install for the administrator instead, such as rustup. Always true for an
+ *               msix package, which installs for the account that adds it
  */
 public record Installer(Arch arch, InstallerType type, URI url, Optional<String> sha256,
                         Optional<String> signer, List<String> args, java.util.OptionalLong size,
@@ -25,6 +27,7 @@ public record Installer(Arch arch, InstallerType type, URI url, Optional<String>
 
     public Installer {
         args = List.copyOf(args);
+        asUser = asUser || type == InstallerType.MSIX;
     }
 
     /** The file name to save the download as: the URL's last path segment, or a safe fallback. */

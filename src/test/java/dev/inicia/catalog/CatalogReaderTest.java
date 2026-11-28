@@ -147,10 +147,20 @@ class CatalogReaderTest {
     }
 
     @Test
-    void spotifyRunsAsTheSignedInUser() throws Exception {
-        App spotify = CatalogReader.builtIn().app("spotify").orElseThrow();
-        assertThat(spotify.installers()).allMatch(Installer::asUser);
+    void perUserAppsRunAsTheSignedInUser() throws Exception {
+        // Spotify's and Slack's installers refuse administrator rights; the others install for
+        // the account that runs them, which over the shoulder is the administrator
+        for (String id : List.of("spotify", "slack", "rust", "claude", "chatgpt")) {
+            App app = CatalogReader.builtIn().app(id).orElseThrow();
+            assertThat(app.installers()).as(id).isNotEmpty().allMatch(Installer::asUser);
+        }
         assertThat(CatalogReader.builtIn().app("7zip").orElseThrow().installers()).noneMatch(Installer::asUser);
+        // an msix package always does, without saying so
+        App msix = CatalogReader.read("t", """
+                { "catalog": 1, "apps": [ { "id": "a", "name": "A", "installers": [
+                  { "arch": "x64", "type": "msix", "url": "https://e.com/a.msix", "sha256": "%s" } ] } ] }
+                """.formatted(SHA)).app("a").orElseThrow();
+        assertThat(msix.installers()).allMatch(Installer::asUser);
         assertThatThrownBy(() -> CatalogReader.read("t", """
                 { "catalog": 1, "apps": [ { "id": "a", "name": "A", "installers": [
                   { "arch": "x64", "type": "nsis", "url": "https://e.com/a.exe", "sha256": "%s", "runAs": "admin" } ] } ] }
