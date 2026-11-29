@@ -1,4 +1,5 @@
-// Shared by the picker and the news page: the catalog, the icons, and a small element helper.
+// Shared by the picker and the news page: the catalog, the icons, a small element helper, and a
+// safe decodeURIComponent for the address's hash.
 "use strict";
 
 const inicia = (() => {
@@ -39,5 +40,11 @@ const inicia = (() => {
     return el("span", { class: "app-icon monogram", "aria-hidden": "true" }, app.name.replace(/^\W+/, "").charAt(0));
   }
 
-  return { el, json, loadCatalog, loadIcons, icon };
+  /** decodeURIComponent, but a stray % in a pasted link (#7zip%) gives "" instead of an error
+   *  that would stop the page from rendering. */
+  function decode(text) {
+    try { return decodeURIComponent(text); } catch { return ""; }
+  }
+
+  return { el, json, loadCatalog, loadIcons, icon, decode };
 })();

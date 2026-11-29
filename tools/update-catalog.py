@@ -14,17 +14,25 @@ the source gives a template, the detect pattern are updated too. The signer, the
 its arguments and everything else stay as they are; the update workflow then installs the updated
 apps on Windows with inicia, which checks hash and signer for real.
 
+Every installer address must be https and on a host tools/sources.json allows for that app
+("hosts"; github.com for GitHub and Adoptium sources), checked before anything is downloaded. The
+summary names, at the top, each app whose download moved to another host and each one whose
+source publishes no SHA-256 (a GitHub asset without a digest): those are trusted on first
+download, and want a look by hand.
+
 Exits 1 when a source fails or disagrees with the catalog, so the workflow shows it.
 """
 import argparse
 import base64
 import datetime
+import functools
 import hashlib
 import json
 import pathlib
 import re
 import subprocess
 import sys
+import urllib.parse
 import urllib.request
 
 import yaml
@@ -37,6 +45,8 @@ UA = "inicia-catalog-updater"
 
 
 # --- versions, compared the way inicia's Versions does --------------------------------------
+# compare() mirrors src/main/java/dev/inicia/engine/Versions.java: change the two together, or
+# this tool and inicia will disagree about which version is newer
 
 def parts(v):
     out = []
@@ -67,6 +77,17 @@ def compare(a, b):
 
 
 # --- sources: each returns (version, released date, {arch: (url, sha256 or None)}) ----------
+
+# words that mark a pre-release in a version: compare() (like inicia) skips text where the other
+# version has run out, so it ranks 3.0.24-rc1 above 3.0.24; the newest winget manifest is picked
+# among releases first
+PRERELEASE = re.compile(r"(?i)(alpha|beta|preview|pre|rc|dev|nightly|canary|insider)")
+
+
+def newest(versions):
+    return max(versions, key=lambda v: (not any(PRERELEASE.fullmatch(p) for p in parts(v)),
+                                        functools.cmp_to_key(compare)(v)))
+
 
 def gh_api(path):
     r = subprocess.run(["gh", "api", path], capture_output=True, text=True)
@@ -101,7 +122,7 @@ def from_winget(src, arches):
     versions = [e["name"] for e in entries if e["type"] == "dir" and re.match(r"^\d", e["name"])]
     if not versions:
         raise RuntimeError(f"no versions of {pid} in winget-pkgs")
-    raw = max(versions, key=lambda v: [int(p) if p.isdigit() else -1 for p in re.split(r"[.\-+]", v)])
+    raw = newest(versions)
     f = gh_api(f"repos/microsoft/winget-pkgs/contents/{winget_dir(pid)}/{raw}/{pid}.installer.yaml")
     manifest = yaml.safe_load(base64.b64decode(f["content"]))
     version = raw
@@ -151,20 +172,48 @@ def from_adoptium(src, arches):
     return version, released, files
 
 
+def allowed_hosts(src):
+    """The hosts an app's installers may be on: a source (or whoever edits a winget manifest)
+    can't point the catalog at any other. GitHub's and Adoptium's assets are on github.com."""
+    if "hosts" in src:
+        return src["hosts"]
+    if "github" in src or "adoptium" in src:
+        return ["github.com"]
+    raise RuntimeError('tools/sources.json gives no "hosts" for it')
+
+
+def check_url(url, hosts):
+    u = urllib.parse.urlsplit(url)
+    if u.scheme != "https":
+        raise RuntimeError(f"{url} isn't https")
+    if u.username or u.password or u.port not in (None, 443):
+        raise RuntimeError(f"{url} has a user or a port in it")
+    if u.hostname not in hosts:
+        raise RuntimeError(f"{url} isn't on {', '.join(hosts)}, the hosts tools/sources.json allows")
+
+
 def resolve(src, arches):
     if "github" in src:
-        return from_github(src, arches)
-    if "winget" in src:
-        return from_winget(src, arches)
-    if "adoptium" in src:
-        return from_adoptium(src, arches)
-    raise RuntimeError("no source")
+        found = from_github(src, arches)
+    elif "winget" in src:
+        found = from_winget(src, arches)
+    elif "adoptium" in src:
+        found = from_adoptium(src, arches)
+    else:
+        raise RuntimeError("no source")
+    hosts = allowed_hosts(src)
+    for url, _ in found[2].values():
+        check_url(url, hosts)
+    return found
 
 
 # --- downloading and the catalog file ----------------------------------------------------------
 
 def download(url):
     """(sha256, size) of the file at url, streamed: nothing is kept."""
+    # resolve() checked the address already; this keeps plain http from ever being fetched
+    if not url.lower().startswith("https://"):
+        raise RuntimeError(f"{url} isn't https")
     req = urllib.request.Request(url, headers={"User-Agent": UA})
     sha, size = hashlib.sha256(), 0
     with urllib.request.urlopen(req, timeout=120) as res:
@@ -228,11 +277,13 @@ def main():
             problems.append(f"{app['id']}: the source's newest is {version}, older than the catalog's {app['version']}")
             continue
         if c == 0:
-            # today's entry: the source must agree with it, or one of them is wrong
-            disagree = [arch for arch in arches if files[arch][1] and files[arch][1] != next(
-                i for i in app["installers"] if i["arch"] == arch)["sha256"]]
-            if disagree and all("sha256" in i for i in app["installers"]):
-                problems.append(f"{app['id']}: {version} has another SHA-256 at the source for {', '.join(disagree)}")
+            # today's entry: the source must agree with it, or one of them is wrong (an installer
+            # without a sha256 isn't pinned to a file, so there's nothing to agree with)
+            pinned = {i["arch"]: i.get("sha256") for i in app["installers"]}
+            if all(pinned.values()):
+                disagree = [arch for arch in arches if files[arch][1] and files[arch][1] != pinned[arch]]
+                if disagree:
+                    problems.append(f"{app['id']}: {version} has another SHA-256 at the source for {', '.join(disagree)}")
             lines.append(f"  {app['id']:18} {app['version']} up to date")
             continue
         lines.append(f"  {app['id']:18} {app['version']} → {version}")
@@ -244,15 +295,20 @@ def main():
             print("problem: " + p)
         sys.exit(1 if problems else 0)
 
-    done = []
+    done, notes = [], []
     for app, src, version, released, files in updates:
         try:
-            new_installers = []
+            new_installers, app_notes = [], []
             for inst in app["installers"]:
                 url, published = files[inst["arch"]]
                 sha, size = download(url)
                 if published and published != sha:
                     raise RuntimeError(f"{inst['arch']}: the download's SHA-256 is {sha}, the source says {published}")
+                if not published:
+                    app_notes.append(f"{inst['arch']}: no published hash, trusted on first download")
+                was, now = urllib.parse.urlsplit(inst["url"]).hostname, urllib.parse.urlsplit(url).hostname
+                if was != now:
+                    app_notes.append(f"{inst['arch']}: the download moved from {was} to {now}")
                 new = dict(inst)
                 new["url"], new["sha256"], new["size"] = url, sha, size
                 # keep the entry's key order: url, size, sha256 as the catalog writes them
@@ -270,6 +326,7 @@ def main():
             app["detect"] = {"displayName": src["detect"].replace("{version}", re.escape(version))}
         app["installers"] = new_installers
         done.append((app, old))
+        notes += [f"{app['name']} {version}, {n}" for n in app_notes]
         print(f"updated {app['id']} {old} → {version}")
 
     if done:
@@ -277,8 +334,11 @@ def main():
         news = json.loads(NEWS.read_text())
         today = datetime.date.today().isoformat()
         names = ", ".join(f"{a['name']} {a['version']}" for a, _ in done)
+        unhashed = any("no published hash" in n for n in notes)
+        checked = ("each download hashed, and checked against its publisher's SHA-256 where it lists one"
+                   if unhashed else "each download checked against its publisher's SHA-256")
         news.insert(0, {"date": today, "title": "Updated: " + names,
-                        "text": "New versions, each download checked against its publisher's SHA-256: "
+                        "text": f"New versions, {checked}: "
                                 + "; ".join(f"{a['name']} {o} → {a['version']}" for a, o in done) + ".",
                         "apps": [a["id"] for a, _ in done]})
         NEWS.write_text(json.dumps(news, indent=2, ensure_ascii=False) + "\n")
@@ -287,9 +347,15 @@ def main():
     if args.summary:
         rows = "\n".join(f"| {a['name']} | {o} | {a['version']} | {a['released']} |" for a, o in done)
         body = ("| App | Was | Now | Released |\n|---|---|---|---|\n" + rows + "\n") if done else "No updates.\n"
+        if notes:
+            # first, where a reviewer can't miss it: downloads no published hash vouches for, and
+            # downloads that moved to another host
+            body = ("**Check these by hand:**\n" + "\n".join(f"- **{n}**" for n in notes) + "\n\n" + body)
         if problems:
             body += "\n**Problems:**\n" + "\n".join(f"- {p}" for p in problems) + "\n"
         pathlib.Path(args.summary).write_text(body)
+    for n in notes:
+        print("check: " + n)
     for p in problems:
         print("problem: " + p)
     sys.exit(1 if problems else 0)

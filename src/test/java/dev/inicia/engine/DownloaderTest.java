@@ -108,4 +108,19 @@ class DownloaderTest {
         assertThat(out.size()).isEqualTo(data.length);
         assertThat(Thread.currentThread().isInterrupted()).isFalse();
     }
+
+    @Test
+    void whichAnswersAreTriedAgain() {
+        // a slow or busy server: tried again
+        for (int status : new int[]{408, 429, 500, 503}) {
+            assertThatThrownBy(() -> Downloader.checkStatus(status, "example.com"))
+                    .isInstanceOf(IOException.class).isNotInstanceOf(Downloader.Refused.class)
+                    .hasMessage("HTTP " + status + " from example.com");
+        }
+        // gone, forbidden, or the proxy wants a password: not
+        for (int status : new int[]{403, 404, 410}) {
+            assertThatThrownBy(() -> Downloader.checkStatus(status, "example.com")).isInstanceOf(Downloader.Refused.class);
+        }
+        assertThatThrownBy(() -> Downloader.checkStatus(407, "example.com")).hasMessage(Downloader.PROXY_LOGIN);
+    }
 }

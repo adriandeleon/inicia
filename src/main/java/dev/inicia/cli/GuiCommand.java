@@ -8,6 +8,7 @@ import dev.inicia.engine.Engine;
 import dev.inicia.engine.Planner;
 import dev.inicia.engine.Step;
 import dev.inicia.windows.Elevation;
+import dev.inicia.windows.InstanceLock;
 import dev.inicia.windows.WinFormsUi;
 import picocli.CommandLine.Command;
 import picocli.CommandLine.Mixin;
@@ -120,12 +121,29 @@ final class GuiCommand implements Callable<Integer> {
     /** Runs the steps with the window showing them, then shows how it went; the window stays open. */
     private static List<Engine.Result> run(WinFormsUi ui, Path work, List<Step> steps) throws InterruptedException {
         Engine engine = Installation.engine(work, new WindowProgress(ui, steps));
+        Thread answers = watchForCancel(ui, engine::cancel);
+        List<Engine.Result> results;
+        // a cancel while waiting for another inicia stops the wait too, and the engine then skips everything
+        try (InstanceLock lock = InstanceLock.acquire(() -> ui.send(WinFormsUi.event("overall").put("value", 0)
+                .put("text", "Waiting for another inicia to finish installing…")), engine::isCancelled)) {
+            results = engine.run(steps);
+        }
+        answers.interrupt();
+        answers.join(1000);
+        ui.send(doneEvent(Installation.Summary.of(results), work));
+        return results;
+    }
+
+    /**
+     * Watches the window's answers while the engine runs: "cancel" cancels; anything else (the
+     * window closing, "retry") is put back for after the run, and the watching stops.
+     */
+    static Thread watchForCancel(dev.inicia.windows.Answers ui, Runnable cancel) {
         Thread answers = new Thread(() -> {
-            // while the engine runs, the window's only answer is cancel; anything else waits
             try {
                 for (String a; (a = ui.next()) != null; ) {
                     if (a.equals("cancel")) {
-                        engine.cancel();
+                        cancel.run();
                     } else {
                         ui.putBack(a);
                         return;
@@ -137,11 +155,7 @@ final class GuiCommand implements Callable<Integer> {
         }, "inicia-answers");
         answers.setDaemon(true);
         answers.start();
-        List<Engine.Result> results = engine.run(steps);
-        answers.interrupt();
-        answers.join(1000);
-        ui.send(doneEvent(Installation.Summary.of(results), work));
-        return results;
+        return answers;
     }
 
     private static List<Engine.Result> merge(List<Engine.Result> before, List<Engine.Result> retried) {

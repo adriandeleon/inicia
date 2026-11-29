@@ -21,6 +21,11 @@ import urllib.request
 ROOT = pathlib.Path(__file__).resolve().parent.parent
 CATALOG = ROOT / "src/main/resources/dev/inicia/catalog.json"
 ICONS = ROOT / "web/icons"
+# what can make an SVG do more than draw: scripts, on* event attributes, javascript: links (also
+# entity-encoded), embedded HTML, and references to other documents that could bring those in
+UNSAFE_SVG = re.compile(r"<\s*script|<\s*foreignObject|\son[a-z]+\s*=|javascript\s*:|&#|<!ENTITY"
+                        r"|<\s*(iframe|embed|object|handler|listener)\b|xlink:href\s*=\s*[\"'](?!#)"
+                        r"|\bhref\s*=\s*[\"'](?!#)", re.I)
 UA = "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/142.0 Safari/537.36"
 
 
@@ -52,16 +57,19 @@ def candidates(homepage):
 def convert(data, url, out):
     suffix = pathlib.Path(urllib.parse.urlparse(url).path).suffix or ".img"
     if suffix == ".svg":
-        # browsers draw SVG icons as their makers meant; ImageMagick's renderer often doesn't
+        # browsers draw SVG icons as their makers meant; ImageMagick's renderer often doesn't.
+        # But it's served from the site's own origin, where a script in it (opened directly)
+        # would run as the site: one with anything active in it isn't kept, and the next
+        # candidate is tried
+        if UNSAFE_SVG.search(data.decode("utf-8", "replace")):
+            raise ValueError(f"{url}: the SVG has scripts, event handlers or embedded HTML in it")
         out.with_suffix(".svg").write_bytes(data)
         out.unlink(missing_ok=True)
         return
     with tempfile.NamedTemporaryFile(suffix=suffix) as src:
         src.write(data)
         src.flush()
-        # [0] would pick an .ico's first frame; -flatten + largest frame is better for .ico
-        frame = src.name if suffix != ".ico" else src.name
-        subprocess.run(["magick", "-background", "none", "-density", "384", frame,
+        subprocess.run(["magick", "-background", "none", "-density", "384", src.name,
                         "-thumbnail", "64x64", "-gravity", "center", "-extent", "64x64",
                         "-delete", "1--1", str(out)], check=True, capture_output=True)
 

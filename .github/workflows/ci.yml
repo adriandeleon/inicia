@@ -107,6 +107,10 @@ jobs:
 
           & $exe --version
           Check 'inicia --version' ($LASTEXITCODE -eq 0)
+          # the Windows calls made through the Foreign Function API fail quietly when the native
+          # image lacks their metadata: DLLs only from System32, and the one-install-at-a-time lock
+          & $exe diagnose
+          Check 'inicia diagnose' ($LASTEXITCODE -eq 0)
           $list = & $exe list | Out-String
           Check 'inicia list shows the catalog' ($list -match '7zip' -and $list -match 'cat-programming')
           & $exe install all --dry-run | Out-Null
@@ -132,6 +136,30 @@ jobs:
           $status
           Check 'PeaZip is installed' ($status -match 'up to date')
 
+          # what's installed, as a list another PC can install from
+          & $exe export -o "$env:RUNNER_TEMP\apps.txt"
+          Check 'inicia export' ($LASTEXITCODE -eq 0)
+          $apps = Get-Content "$env:RUNNER_TEMP\apps.txt" | Out-String
+          Check 'the export lists 7zip, putty and peazip' ($apps -match '(?m)^7zip\b' -and $apps -match '(?m)^putty\b' -and $apps -match '(?m)^peazip\b')
+          & $exe install -f "$env:RUNNER_TEMP\apps.txt" --dry-run | Out-Null
+          Check 'the export reads back as an install list' ($LASTEXITCODE -eq 0)
+
+          # everything installed is current: update has nothing to do
+          $update = & $exe update | Out-String
+          $update
+          Check 'inicia update: everything is up to date' ($LASTEXITCODE -eq 0 -and $update -match 'Everything is up to date')
+
+          # uninstall: PuTTY's MSI by its product code, then gone from Windows' list
+          & $exe uninstall putty --dry-run
+          Check 'inicia uninstall putty --dry-run' ($LASTEXITCODE -eq 0)
+          & $exe uninstall putty --quiet
+          Check 'inicia uninstall putty' ($LASTEXITCODE -eq 0)
+          $status = & $exe status putty | Out-String
+          $status
+          Check 'PuTTY is gone' ($status -match 'not installed')
+          & $exe uninstall putty --quiet
+          Check 'removing it again changes nothing' ($LASTEXITCODE -eq 0)
+
           # nothing was asked: exit code 2
           & $exe install 2>$null
           Check 'no apps named: exit code 2' ($LASTEXITCODE -eq 2)
@@ -142,12 +170,16 @@ jobs:
       - name: Install the apps this change adds or changes
         # every new or changed catalog entry is really installed, checked against its SHA-256 and
         # signer, before it's merged (the daily catalog-updates job only tests version updates);
-        # --built-in-catalog: this branch's catalog, not the site's
+        # --built-in-catalog: this branch's catalog, not the site's. A run started by hand (as
+        # catalog-updates.yml does) has no base commit: changed-apps.py then compares with where
+        # the branch left main, and fails rather than guess when it can't read the base
         shell: pwsh
         env:
           BASE: ${{ github.event.pull_request.base.sha || github.event.before }}
         run: |
-          $ids = "$(python tools/changed-apps.py $env:BASE)".Trim()
+          $out = python tools/changed-apps.py $env:BASE
+          if ($LASTEXITCODE -ne 0) { Write-Output "::error::tools/changed-apps.py exited with $LASTEXITCODE"; exit 1 }
+          $ids = "$out".Trim()
           if (-not $ids) { 'no catalog apps were added or changed'; exit 0 }
           $ids = $ids -split ' '
           "installing: $ids"

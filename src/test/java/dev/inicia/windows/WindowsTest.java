@@ -57,4 +57,37 @@ class WindowsTest {
         assertThat(Elevation.commandLine(List.of("say \"hi\""))).isEqualTo("\"say \\\"hi\\\"\"");
         assertThat(Elevation.commandLine(List.of(""))).isEqualTo("\"\"");
     }
+
+    @Test
+    void parsesWhatUninstallNeeds() {
+        String out = "7-Zip 26.06 (x64)\t26.06\tC:\\Program Files\\7-Zip\tmachine\t\t\"C:\\Program Files\\7-Zip\\Uninstall.exe\"\t\t\n"
+                + "Tool\t1.0\t\tuser\tC:\\Users\\ada\\t.exe /S\t\t\t\n"
+                + "PuTTY\t0.85.0.0\t\tmachine\t\tMsiExec.exe /X{AAAAAAAA-BBBB-CCCC-DDDD-EEEEEEEEEEEE}\t{AAAAAAAA-BBBB-CCCC-DDDD-EEEEEEEEEEEE}\t\n"
+                + "Claude\t1.2.3.0\tC:\\Program Files\\WindowsApps\\Claude\tpackage\t\t\t\tClaude_1.2.3.0_x64__abc\n";
+        List<InstalledApp> apps = WindowsInstalledApps.parse(out);
+        assertThat(apps).extracting(InstalledApp::source).containsExactly(
+                InstalledApp.Source.MACHINE, InstalledApp.Source.USER, InstalledApp.Source.MACHINE, InstalledApp.Source.PACKAGE);
+        assertThat(apps.get(0).uninstall()).isEqualTo("\"C:\\Program Files\\7-Zip\\Uninstall.exe\"");
+        assertThat(apps.get(1).quietUninstall()).isEqualTo("C:\\Users\\ada\\t.exe /S");
+        assertThat(apps.get(2).productCode()).isEqualTo("{AAAAAAAA-BBBB-CCCC-DDDD-EEEEEEEEEEEE}");
+        assertThat(apps.get(3).packageName()).isEqualTo("Claude_1.2.3.0_x64__abc");
+    }
+
+    @Test
+    void aDeclinedPromptAndOtherFailuresAreTold() throws IOException {
+        assertThat(Elevation.exitCode("0\r\n")).isZero();
+        assertThat(Elevation.exitCode("1223")).isEqualTo(Elevation.DECLINED);
+        assertThatThrownBy(() -> Elevation.exitCode("error This command cannot be run due to the error: The file cannot be accessed."))
+                .hasMessage("Windows couldn't start inicia as administrator: This command cannot be run due to the error: "
+                        + "The file cannot be accessed.");
+        assertThatThrownBy(() -> Elevation.exitCode("")).hasMessage("Windows couldn't start inicia as administrator");
+    }
+
+    @Test
+    void aPowerShellErrorIsCutToItsLastLines() {
+        assertThat(PowerShell.lastLines("\r\nline one\r\n  line two \r\nline three\r\nline four\r\n"))
+                .isEqualTo("line two line three line four");
+        assertThat(PowerShell.lastLines("x".repeat(400))).hasSize(301).endsWith("…");
+        assertThat(PowerShell.lastLines("")).isEmpty();
+    }
 }

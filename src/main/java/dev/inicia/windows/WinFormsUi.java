@@ -21,7 +21,7 @@ import java.util.concurrent.TimeUnit;
  * Windows 10 and 11 PC has, so inicia stays a single exe with no UI libraries beside it. inicia
  * writes events to the script's stdin as JSON lines and reads its answers from its stdout.
  */
-public final class WinFormsUi implements AutoCloseable {
+public final class WinFormsUi implements AutoCloseable, Answers {
 
     /** What {@link #next} returns once the window has closed. */
     public static final String CLOSED = "closed";
@@ -39,12 +39,17 @@ public final class WinFormsUi implements AutoCloseable {
             try (BufferedReader in = new BufferedReader(
                     new InputStreamReader(process.getInputStream(), StandardCharsets.UTF_8))) {
                 for (String line; (line = in.readLine()) != null; ) {
-                    fromWindow.add(line.strip());
+                    String answer = line.strip();
+                    synchronized (fromWindow) {
+                        fromWindow.add(answer);
+                    }
                 }
             } catch (IOException e) {
                 // the window went away; CLOSED below says so
             }
-            fromWindow.add(CLOSED);
+            synchronized (fromWindow) {
+                fromWindow.add(CLOSED);
+            }
         }, "inicia-window");
         reader.setDaemon(true);
         reader.start();
@@ -96,16 +101,21 @@ public final class WinFormsUi implements AutoCloseable {
     }
 
     /** The window's next answer, waiting for it: "install …", "cancel", "quit", or {@link #CLOSED}. */
+    @Override
     public String next() throws InterruptedException {
         return fromWindow.take();
     }
 
     /** Puts an answer back at the front, for the next {@link #next} to return. */
+    @Override
     public void putBack(String answer) {
-        java.util.List<String> rest = new java.util.ArrayList<>();
-        fromWindow.drainTo(rest);
-        fromWindow.add(answer);
-        fromWindow.addAll(rest);
+        // the reader thread may add while this runs: holding the lock keeps the order
+        synchronized (fromWindow) {
+            java.util.List<String> rest = new java.util.ArrayList<>();
+            fromWindow.drainTo(rest);
+            fromWindow.add(answer);
+            fromWindow.addAll(rest);
+        }
     }
 
     /** The window's next answer if there is one now, else null. */

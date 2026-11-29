@@ -16,7 +16,10 @@ public interface Progress {
     default void phase(App app, Phase phase) {
     }
 
-    /** Bytes downloaded so far; total is -1 when the server didn't say. */
+    /**
+     * Bytes downloaded so far; total is -1 when the server didn't say. The next app's download runs
+     * while the app before it installs, so this can come from another thread than the rest.
+     */
     default void downloaded(App app, long bytes, long total) {
     }
 

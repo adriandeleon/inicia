@@ -13,6 +13,8 @@ public final class Dialogs {
         PowerShell.run("""
                 Add-Type -AssemblyName System.Windows.Forms
                 [void][System.Windows.Forms.MessageBox]::Show($env:INICIA_TEXT, $env:INICIA_TITLE, 'OK', 'Information')
-                """, Map.of("INICIA_TITLE", title, "INICIA_TEXT", text));
+                """, Map.of("INICIA_TITLE", title, "INICIA_TEXT", text),
+                // it's up until someone clicks OK
+                java.time.Duration.ofHours(24));
     }
 }

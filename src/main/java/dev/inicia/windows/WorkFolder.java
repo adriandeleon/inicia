@@ -25,7 +25,9 @@ public final class WorkFolder {
      * empty afterwards all the same.
      */
     public static Path create() throws IOException, InterruptedException {
-        Path dir = Files.createTempDirectory(SystemFolders.windows().resolve("Temp"), "inicia-");
+        Path temp = SystemFolders.windows().resolve("Temp");
+        prune(temp, java.time.Instant.now().minus(KEPT));
+        Path dir = Files.createTempDirectory(temp, "inicia-");
         // *SID: the groups' names are translated on other languages' Windows
         Process p = new ProcessBuilder(SystemFolders.system32("icacls.exe").toString(), dir.toString(),
                 "/inheritance:r", "/grant:r", "*S-1-5-32-544:(OI)(CI)F", "*S-1-5-18:(OI)(CI)F", "/q")
@@ -44,6 +46,31 @@ public final class WorkFolder {
             }
         }
         return dir;
+    }
+
+    /** How long a failed run's folder (its downloads and logs) is kept for someone to look at. */
+    static final java.time.Duration KEPT = java.time.Duration.ofDays(14);
+
+    /**
+     * Deletes the folders failed runs left in {@code parent} (inicia-…) that haven't changed since
+     * {@code before}: each keeps its downloads, which add up over months of failed runs. Anything
+     * that can't be deleted is left for next time.
+     */
+    static void prune(Path parent, java.time.Instant before) {
+        try (DirectoryStream<Path> entries = Files.newDirectoryStream(parent, "inicia-*")) {
+            for (Path entry : entries) {
+                try {
+                    BasicFileAttributes attrs = Files.readAttributes(entry, BasicFileAttributes.class, LinkOption.NOFOLLOW_LINKS);
+                    if (attrs.isDirectory() && attrs.lastModifiedTime().toInstant().isBefore(before)) {
+                        delete(entry);
+                    }
+                } catch (IOException e) {
+                    // in use, or not ours to delete
+                }
+            }
+        } catch (IOException e) {
+            // no Temp to look in: nothing to prune
+        }
     }
 
     /**

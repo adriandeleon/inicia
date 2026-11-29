@@ -742,6 +742,7 @@
       "homepage": "https://visualstudio.microsoft.com/visual-cpp-build-tools/",
       "note": "Installing accepts the Visual Studio Build Tools license, and downloads about 6 GB.",
       "detect": { "displayName": "^Visual Studio Build Tools 20\\d\\d\\b" },
+      "installMinutes": 120,
       "installers": [
         {
           "arch": "x64",

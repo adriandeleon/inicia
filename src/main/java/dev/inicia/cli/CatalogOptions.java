@@ -46,6 +46,18 @@ final class CatalogOptions {
 
     private String source = "the catalog built into inicia";
 
+    /** Reads a small file over https: the site's catalog and its signature. Replaced in tests. */
+    interface Fetch {
+        byte[] read(URI url, int limit) throws IOException, InterruptedException;
+    }
+
+    Fetch fetch = (url, limit) -> new Downloader("inicia/" + Version.get(), Duration.ofSeconds(4))
+            .read(url, Duration.ofSeconds(10), limit);
+    java.util.function.Supplier<Optional<PublicKey>> key = SignedCatalog::builtInKey;
+    java.util.function.Supplier<java.time.Instant> built = Version::built;
+    java.util.function.Supplier<Catalog> builtIn = CatalogReader::builtIn;
+    java.util.function.Supplier<String> latestUrl = () -> System.getenv().getOrDefault("INICIA_CATALOG_URL", LATEST);
+
     /** Which catalog the last load used, in words, for the log. */
     String source() {
         return source;
@@ -56,8 +68,10 @@ final class CatalogOptions {
     }
 
     /**
-     * The latest signed catalog when it can be had and has every app asked for, else the built-in
-     * one; your own catalogs on top of either.
+     * The latest signed catalog when it can be had, else the built-in one; your own catalogs on
+     * top of either. An app the latest catalog no longer has isn't installed from the built-in one
+     * instead: it was taken out for a reason (an installer that can't be trusted any more, say).
+     * --built-in-catalog installs this exe's own copy, for someone who means to.
      */
     Catalog load(List<String> wanted) throws IOException, InterruptedException, CatalogException {
         Proxies.apply(proxy);
@@ -69,16 +83,23 @@ final class CatalogOptions {
             Optional<SignedCatalog.Verified> latest = latest();
             if (latest.isPresent()) {
                 Catalog candidate = with(latest.get().catalog(), own);
-                List<String> missing = candidate.expand(wanted).stream().filter(id -> candidate.app(id).isEmpty()).toList();
-                if (missing.isEmpty()) {
-                    source = "the latest catalog, published " + DateTimeFormatter.ISO_LOCAL_DATE.format(
-                            latest.get().published().atOffset(ZoneOffset.UTC)) + " (its signature checks out)";
-                    return candidate;
+                String published = DateTimeFormatter.ISO_LOCAL_DATE.format(latest.get().published().atOffset(ZoneOffset.UTC));
+                Catalog mine = builtIn.get();
+                List<String> removed = candidate.expand(wanted).stream()
+                        .filter(id -> candidate.app(id).isEmpty())
+                        .filter(id -> !mine.expand(List.of(id)).stream().allMatch(i -> mine.app(i).isEmpty()))
+                        .toList();
+                if (!removed.isEmpty()) {
+                    throw new IOException(String.join(", ", removed) + (removed.size() == 1 ? " is" : " are")
+                            + " no longer in inicia's catalog (the latest, published " + published + ", left "
+                            + (removed.size() == 1 ? "it" : "them") + " out); --built-in-catalog installs the copy "
+                            + "built into this inicia, if you mean to");
                 }
-                source = "the catalog built into inicia (the latest one has no " + String.join(", ", missing) + ")";
+                source = "the latest catalog, published " + published + " (its signature checks out)";
+                return candidate;
             }
         }
-        return with(CatalogReader.builtIn(), own);
+        return with(builtIn.get(), own);
     }
 
     private static Catalog with(Catalog base, List<Catalog> own) {
@@ -91,16 +112,15 @@ final class CatalogOptions {
 
     /** The site's signed catalog; empty, with {@link #source} saying why, when it isn't to be used. */
     private Optional<SignedCatalog.Verified> latest() throws InterruptedException {
-        Optional<PublicKey> key = SignedCatalog.builtInKey();
-        if (key.isEmpty()) {
+        Optional<PublicKey> k = key.get();
+        if (k.isEmpty()) {
             return Optional.empty();
         }
-        URI url = URI.create(System.getenv().getOrDefault("INICIA_CATALOG_URL", LATEST));
         try {
-            Downloader d = new Downloader("inicia/" + Version.get(), Duration.ofSeconds(4));
-            byte[] json = d.read(url, Duration.ofSeconds(10), 8 << 20);
-            byte[] sig = d.read(URI.create(url + ".sig"), Duration.ofSeconds(10), 4096);
-            return Optional.of(SignedCatalog.verify(json, new String(sig, StandardCharsets.US_ASCII), key.get(), Version.built()));
+            URI url = URI.create(latestUrl.get());
+            byte[] json = fetch.read(url, 8 << 20);
+            byte[] sig = fetch.read(URI.create(url + ".sig"), 4096);
+            return Optional.of(SignedCatalog.verify(json, new String(sig, StandardCharsets.US_ASCII), k.get(), built.get()));
         } catch (SignedCatalog.Rejected e) {
             source = "the catalog built into inicia (the latest one was refused: " + e.getMessage() + ")";
         } catch (IOException | IllegalArgumentException e) {
@@ -163,7 +183,7 @@ final class CatalogOptions {
             throw new IOException("not in the catalog: " + String.join(", ", unknown)
                     + " (inicia list shows what is)");
         }
-        List<String> missing = catalog.missingRequirements();
+        List<String> missing = catalog.missingRequirements(apps);
         if (!missing.isEmpty()) {
             throw new IOException(String.join("; ", missing));
         }

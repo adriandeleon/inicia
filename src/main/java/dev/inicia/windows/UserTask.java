@@ -42,8 +42,10 @@ public final class UserTask {
             $owner = Invoke-CimMethod -InputObject $shell -MethodName GetOwner
             $user = "$($owner.Domain)\\$($owner.User)"
             $sid = (Invoke-CimMethod -InputObject $shell -MethodName GetOwnerSid).Sid
-            & (Join-Path ([Environment]::SystemDirectory) 'icacls.exe') $env:INICIA_READ /grant "*$($sid):(RX)" | Out-Null
-            if ($LASTEXITCODE -ne 0) { "icacls couldn't let $user read the installer ($LASTEXITCODE)"; exit 0 }
+            if ($env:INICIA_READ) {
+              & (Join-Path ([Environment]::SystemDirectory) 'icacls.exe') $env:INICIA_READ /grant "*$($sid):(RX)" | Out-Null
+              if ($LASTEXITCODE -ne 0) { "icacls couldn't let $user read the installer ($LASTEXITCODE)"; exit 0 }
+            }
             $name = 'inicia-install-' + [guid]::NewGuid().ToString('N')
             $action = if ($env:INICIA_ARGS) { New-ScheduledTaskAction -Execute $env:INICIA_FILE -Argument $env:INICIA_ARGS }
                       else { New-ScheduledTaskAction -Execute $env:INICIA_FILE }
@@ -67,7 +69,7 @@ public final class UserTask {
 
     /**
      * The longest command line a task's action is given: the arguments are a single string, and
-     * an msix install's -EncodedCommand is around 1,500 characters. Windows' own limit for a
+     * an msix install's PowerShell script is several hundred characters. Windows' own limit for a
      * command line is 32,767; this leaves room for anything a catalog adds.
      */
     static final int MAX_ARGUMENTS = 8192;
@@ -75,7 +77,8 @@ public final class UserTask {
     /**
      * Runs the command as the signed-in user and waits for it.
      *
-     * @param file the installer the command opens: the user is given read access to it
+     * @param file the installer the command opens: the user is given read access to it; null when
+     *             it's theirs already
      * @return its exit code; empty when nobody is signed in to this session (a service, CI), so the
      *         caller runs it the usual way
      */
@@ -85,8 +88,10 @@ public final class UserTask {
         String out = PowerShell.run(SCRIPT, Map.of(
                 "INICIA_FILE", Path.of(command.getFirst()).toString(),
                 "INICIA_ARGS", args,
-                "INICIA_READ", file.toString(),
-                "INICIA_MINUTES", Long.toString(Math.max(1, timeout.toMinutes())))).strip();
+                "INICIA_READ", file == null ? "" : file.toString(),
+                "INICIA_MINUTES", Long.toString(Math.max(1, timeout.toMinutes()))),
+                // the script waits for the installer itself, up to its timeout: a little longer here
+                timeout.plusMinutes(2)).strip();
         if (out.equals("no-user")) {
             return OptionalInt.empty();
         }

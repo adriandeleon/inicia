@@ -22,8 +22,10 @@ if ! gh api "repos/$repo/environments/$env/deployment-branch-policies" --jq '.br
 fi
 
 key=$(openssl genpkey -algorithm ed25519)
-gh secret set CATALOG_SIGNING_KEY --repo "$repo" --env "$env" <<< "$key"
-openssl pkey -pubout -outform DER <<< "$key" | base64 -w0 > "$pub"
+# through pipes, not <<<: older bash writes a here-string to a temporary file, which would put
+# the private key on disk; printf is a builtin, so the key isn't on a command line either
+printf '%s\n' "$key" | gh secret set CATALOG_SIGNING_KEY --repo "$repo" --env "$env"
+printf '%s\n' "$key" | openssl pkey -pubout -outform DER | base64 -w0 > "$pub"
 echo >> "$pub"
 unset key
 if gh secret list --repo "$repo" --json name --jq '.[].name' | grep -qx CATALOG_SIGNING_KEY; then

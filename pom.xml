@@ -160,6 +160,10 @@
               <buildArgs combine.children="append">
                 <buildArg>-H:NativeLinkerOption=/NODEFAULTLIB:vcruntime.lib</buildArg>
                 <buildArg>-H:NativeLinkerOption=libvcruntime.lib</buildArg>
+                <!-- the DLLs the exe imports come from System32 only, never from its own folder
+                     (usually Downloads): LOAD_LIBRARY_SEARCH_SYSTEM32. DllSearch does the same for
+                     DLLs loaded later -->
+                <buildArg>-H:NativeLinkerOption=/DEPENDENTLOADFLAG:0x800</buildArg>
                 <!-- inicia's icon, for Explorer and the download: made by tools/make-icons.py -->
                 <buildArg>-H:NativeLinkerOption=${project.basedir}/src/main/windows/inicia.res</buildArg>
               </buildArgs>
@@ -199,7 +203,7 @@
                 <!-- the default targets x86-64-v3 (AVX2): keep the exe running on older CPUs -->
                 <buildArg>-march=compatibility</buildArg>
                 <buildArg>--enable-url-protocols=https</buildArg>
-                <!-- the Foreign Function API, for the few Windows calls inicia makes (ConsoleWindow) -->
+                <!-- the Foreign Function API, for the few Windows calls inicia makes (ConsoleWindow, DllSearch, InstanceLock) -->
                 <buildArg>-H:+UnlockExperimentalVMOptions</buildArg>
                 <buildArg>-H:+ForeignAPISupport</buildArg>
                 <buildArg>--enable-native-access=ALL-UNNAMED</buildArg>

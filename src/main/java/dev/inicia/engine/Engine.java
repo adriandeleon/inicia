@@ -12,8 +12,16 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.Locale;
 import java.util.Optional;
+import java.util.concurrent.ExecutionException;
+import java.util.concurrent.ExecutorService;
+import java.util.concurrent.Executors;
+import java.util.concurrent.Future;
 
-/** Downloads, checks and runs the installers a plan calls for, one at a time. */
+/**
+ * Downloads, checks and runs the installers a plan calls for, one at a time. While one app's
+ * installer runs, the next app's download already starts, so a run spends its time installing
+ * rather than waiting for the network; that download is checked when its turn comes, as any other.
+ */
 public final class Engine {
 
     public enum Status { INSTALLED, SKIPPED, FAILED }
@@ -52,36 +60,151 @@ public final class Engine {
         cancelled = true;
     }
 
+    /** Whether {@link #cancel} was called: what else waits on the run (another inicia) gives up too. */
+    public boolean isCancelled() {
+        return cancelled;
+    }
+
+    /** The next app's download, started while the app before it installs. */
+    private record Prefetch(Step step, Path file, Future<Downloader.Download> download,
+                            java.util.concurrent.atomic.AtomicBoolean started,
+                            java.util.concurrent.atomic.AtomicBoolean dropped,
+                            java.util.concurrent.CountDownLatch finished) {
+
+        void deleteFiles() {
+            try {
+                Files.deleteIfExists(file);
+                Files.deleteIfExists(file.resolveSibling(file.getFileName() + ".part"));
+            } catch (IOException e) {
+                // the run's folder is cleaned up as a whole later
+            }
+        }
+    }
+
+    private ExecutorService prefetcher;
+    private Prefetch prefetch;
+
     public List<Result> run(List<Step> steps) throws InterruptedException {
         List<Result> results = new ArrayList<>();
-        for (Step step : steps) {
-            Result result;
-            if (!step.action().runs()) {
-                result = new Result(step.app(), Status.SKIPPED, step.action().label(), false);
-            } else if (cancelled) {
-                result = new Result(step.app(), Status.SKIPPED, "cancelled", false);
-            } else {
-                result = runOne(step);
+        prefetcher = Executors.newSingleThreadExecutor(r -> {
+            Thread t = new Thread(r, "inicia-prefetch");
+            t.setDaemon(true);
+            return t;
+        });
+        try {
+            for (int i = 0; i < steps.size(); i++) {
+                Step step = steps.get(i);
+                Result result;
+                if (!step.action().runs()) {
+                    result = new Result(step.app(), Status.SKIPPED, step.action().label(), false);
+                } else if (cancelled) {
+                    result = new Result(step.app(), Status.SKIPPED, "cancelled", false);
+                } else {
+                    result = runOne(step, nextToRun(steps, i));
+                }
+                results.add(result);
+                progress.finished(result);
             }
-            results.add(result);
-            progress.finished(result);
+        } finally {
+            dropPrefetch();
+            prefetcher.shutdownNow();
         }
         return results;
     }
 
-    private Result runOne(Step step) throws InterruptedException {
+    private static Optional<Step> nextToRun(List<Step> steps, int after) {
+        return steps.subList(after + 1, steps.size()).stream().filter(s -> s.action().runs()).findFirst();
+    }
+
+    private static Path fileFor(Path workDir, Step step) {
+        return workDir.resolve(step.app().id()).resolve(step.installer().orElseThrow().fileName(step.app().id()));
+    }
+
+    /** Starts the next app's download in the background, reporting only its bytes. */
+    private void startPrefetch(Optional<Step> next) {
+        if (next.isEmpty() || cancelled) {
+            return;
+        }
+        Step step = next.get();
+        App app = step.app();
+        Installer installer = step.installer().orElseThrow();
+        Path file = fileFor(workDir, step);
+        // a cancelled Future says so at once, while its download may still be writing: these say
+        // whether it began and when it has stopped, and a dropped one deletes what it wrote itself
+        var started = new java.util.concurrent.atomic.AtomicBoolean();
+        var dropped = new java.util.concurrent.atomic.AtomicBoolean();
+        var finished = new java.util.concurrent.CountDownLatch(1);
+        Prefetch[] self = new Prefetch[1];
+        Future<Downloader.Download> future = prefetcher.submit(() -> {
+            started.set(true);
+            try {
+                Files.createDirectories(file.getParent());
+                return downloader.fetch(installer.url(), file,
+                        (bytes, total) -> progress.downloaded(app, bytes, total > 0 ? total : installer.size().orElse(-1)));
+            } finally {
+                if (dropped.get()) {
+                    self[0].deleteFiles();
+                }
+                finished.countDown();
+            }
+        });
+        self[0] = new Prefetch(step, file, future, started, dropped, finished);
+        prefetch = self[0];
+    }
+
+    /** A prefetched download nobody will use (the run was cancelled): stopped, and its file deleted. */
+    private void dropPrefetch() {
+        Prefetch p = prefetch;
+        prefetch = null;
+        if (p == null) {
+            return;
+        }
+        p.dropped().set(true);
+        p.download().cancel(true);
+        if (p.started().get()) {
+            // interrupted: a moment for it to stop writing
+            try {
+                p.finished().await(10, java.util.concurrent.TimeUnit.SECONDS);
+            } catch (InterruptedException e) {
+                Thread.currentThread().interrupt();
+            }
+        }
+        p.deleteFiles();
+    }
+
+    private Downloader.Download download(Step step, Path file) throws IOException, InterruptedException {
+        App app = step.app();
+        Installer installer = step.installer().orElseThrow();
+        Prefetch p = prefetch;
+        if (p != null && p.step() == step) {
+            prefetch = null;
+            try {
+                return p.download().get();
+            } catch (ExecutionException e) {
+                if (e.getCause() instanceof IOException io) {
+                    throw io;
+                }
+                throw new IOException(Downloader.describe(e.getCause()), e.getCause());
+            }
+        }
+        return downloader.fetch(installer.url(), file,
+                (bytes, total) -> progress.downloaded(app, bytes, total > 0 ? total : installer.size().orElse(-1)));
+    }
+
+    private Result runOne(Step step, Optional<Step> next) throws InterruptedException {
         App app = step.app();
         Installer installer = step.installer().orElseThrow();
         String label = app.name() + app.version().map(v -> " " + v).orElse("");
         Path dir = workDir.resolve(app.id());
-        Path file = dir.resolve(installer.fileName(app.id()));
+        Path file = fileFor(workDir, step);
         try {
             Files.createDirectories(dir);
             progress.phase(app, Progress.Phase.DOWNLOADING);
             progress.line(label + ": downloading from " + installer.url().getHost());
-            Downloader.Download download = downloader.fetch(installer.url(), file,
-                    (bytes, total) -> progress.downloaded(app, bytes, total > 0 ? total : installer.size().orElse(-1)));
-            progress.line("  " + size(download.size()) + " from " + download.from().getHost());
+            boolean early = prefetch != null && prefetch.step() == step;
+            Downloader.Download download = download(step, file);
+            progress.line("  " + size(download.size()) + " from " + download.from().getHost()
+                    + (early ? " (downloaded while the app before it installed)" : ""));
 
             progress.phase(app, Progress.Phase.CHECKING);
 
@@ -103,9 +226,11 @@ public final class Engine {
             // the user can't write to this folder, so msiexec run as them keeps no log
             Path msiLog = installer.type() == InstallerType.MSI && !installer.asUser() ? dir.resolve("msiexec.log") : null;
             List<String> command = InstallerCommand.build(installer, file, msiLog);
+            Duration timeout = app.installTimeout().orElse(INSTALL_TIMEOUT);
+            startPrefetch(next);
             int code = installer.asUser()
-                    ? runner.runAsUser(command, file, INSTALL_TIMEOUT)
-                    : runner.run(command, INSTALL_TIMEOUT);
+                    ? runner.runAsUser(command, file, timeout)
+                    : runner.run(command, timeout);
             InstallerCommand.Outcome outcome = InstallerCommand.outcome(code);
             if (outcome == InstallerCommand.Outcome.FAILED) {
                 String why = InstallerCommand.explain(code).map(s -> ": " + s).orElse("");
@@ -116,13 +241,20 @@ public final class Engine {
             Files.deleteIfExists(file);
             boolean reboot = outcome == InstallerCommand.Outcome.OK_REBOOT;
 
+            // the exit code alone isn't trusted: some installers exit 0 having done nothing (a
+            // newer copy found, a prerequisite missing), and an "upgrade" that left the old version
+            // in place mustn't be reported as one
             Optional<String> now = Planner.installedVersion(app, installedApps.list());
-            String detail;
-            if (now.isPresent()) {
-                detail = now.get().isEmpty() ? "installed" : "installed " + now.get();
-            } else {
-                detail = "installer finished, but Windows' list of programs doesn't show " + app.name();
+            if (now.isEmpty()) {
+                return failed(app, "the installer finished, but Windows' list of programs doesn't show " + app.name()
+                        + ", so it may not have installed");
             }
+            if (!reboot && !now.get().isEmpty() && app.version().isPresent()
+                    && Versions.compare(now.get(), app.version().get()) < 0) {
+                return failed(app, "the installer finished, but Windows still lists " + app.name() + " " + now.get()
+                        + ", not " + app.version().get());
+            }
+            String detail = now.get().isEmpty() ? "installed" : "installed " + now.get();
             progress.line("  " + detail + (reboot ? " (restart Windows to finish)" : ""));
             return new Result(app, Status.INSTALLED, detail, reboot);
         } catch (IOException e) {

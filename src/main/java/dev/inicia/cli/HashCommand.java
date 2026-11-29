@@ -28,8 +28,7 @@ final class HashCommand implements Callable<Integer> {
         if (source.startsWith("https://")) {
             tmpDir = Files.createTempDirectory("inicia-hash-");
             URI uri = URI.create(source);
-            String name = Path.of(uri.getPath()).getFileName() == null ? "download" : Path.of(uri.getPath()).getFileName().toString();
-            file = tmpDir.resolve(name.isBlank() ? "download" : name);
+            file = tmpDir.resolve(saveAs(uri));
             new Downloader("inicia/" + Version.get()).fetch(uri, file);
             url = source;
         } else {
@@ -44,20 +43,14 @@ final class HashCommand implements Callable<Integer> {
                 SignatureCheck.Result sig = Platform.signatures().check(file);
                 System.out.println("signature  " + sig.status() + (sig.subject().isEmpty() ? "" : ": " + sig.subject()));
                 if (sig.valid()) {
-                    signer = commonName(sig.subject());
+                    signer = sig.commonName().orElse(null);
                 }
             }
             String lower = file.getFileName().toString().toLowerCase(Locale.ROOT);
-            String type = lower.endsWith(".msi") ? "msi" : "nsis";
+            String type = lower.endsWith(".msi") ? "msi" : lower.endsWith(".msix") ? "msix" : "nsis";
             System.out.println();
-            System.out.println("{ \"arch\": \"x64\", \"type\": \"" + type + "\",");
-            System.out.println("  \"url\": \"" + url + "\",");
-            System.out.println("  \"sha256\": \"" + sha256 + "\"" + (signer != null ? "," : ""));
-            if (signer != null) {
-                System.out.println("  \"signer\": \"" + signer + "\"");
-            }
-            System.out.println("}");
-            if (!type.equals("msi")) {
+            System.out.println(entry(type, url, sha256, signer));
+            if (type.equals("nsis")) {
                 System.out.println("Check the type: nsis takes /S, inno /VERYSILENT; anything else is exe, with \"args\".");
             }
             return 0;
@@ -69,13 +62,28 @@ final class HashCommand implements Callable<Integer> {
         }
     }
 
-    private static String commonName(String subject) {
-        for (String part : subject.split(",(?=\\s*[A-Za-z]+=)")) {
-            String p = part.strip();
-            if (p.regionMatches(true, 0, "CN=", 0, 3)) {
-                return p.substring(3).replaceAll("^\"|\"$", "");
-            }
+    /**
+     * The name to save a download as: the address's last segment when it's a plain file name, else
+     * "download". Never "..", or anything else that would land outside the folder.
+     */
+    static String saveAs(URI uri) {
+        String path = uri.getPath() == null ? "" : uri.getPath();
+        String last = path.substring(path.lastIndexOf('/') + 1);
+        return last.matches("[A-Za-z0-9._ -]+") && !last.matches("\\.+") ? last : "download";
+    }
+
+    /** The catalog entry to start from, as JSON, so a signer's quotes and backslashes are escaped. */
+    static String entry(String type, String url, String sha256, String signer) {
+        com.fasterxml.jackson.databind.ObjectMapper json = new com.fasterxml.jackson.databind.ObjectMapper();
+        com.fasterxml.jackson.databind.node.ObjectNode node = json.createObjectNode()
+                .put("arch", "x64").put("type", type).put("url", url).put("sha256", sha256);
+        if (signer != null) {
+            node.put("signer", signer);
         }
-        return null;
+        try {
+            return json.writerWithDefaultPrettyPrinter().writeValueAsString(node);
+        } catch (com.fasterxml.jackson.core.JsonProcessingException e) {
+            throw new IllegalStateException(e);
+        }
     }
 }

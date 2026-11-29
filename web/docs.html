@@ -91,7 +91,7 @@
               it alone. Apps another app needs come first, such as the Visual C++ runtime for
               VirtualBox.</li>
             <li><strong>It downloads each installer</strong> from the publisher's own address, over
-              https only.</li>
+              https only. While one app installs, the next one's download already starts.</li>
             <li><strong>It checks the download</strong> (see below). If the check fails, the
               installer never runs.</li>
             <li><strong>It waits for the app to be closed</strong> when it's updating one that's
@@ -100,10 +100,13 @@
             <li><strong>It runs the installer silently</strong>, with the switches that installer
               takes: no wizard, no offers, no restart.</li>
             <li><strong>It confirms the install</strong> by finding the app in Windows' list again,
-              then deletes the installer.</li>
+              at the catalog's version, then deletes the installer. An installer that ends without
+              error but leaves the old version, or nothing, counts as failed.</li>
           </ol>
           <p>At the end it says what it installed, what it left alone and what failed, and why.
-            If anything failed, the downloads and logs stay in a temporary folder it names.</p>
+            If anything failed, the downloads and logs stay in a folder it names, which only
+            administrators can open; inicia deletes such folders after two weeks. One inicia
+            installs at a time: a second one waits for the first to finish.</p>
 
           <h2 id="checks">How downloads are checked</h2>
           <p>Every installer in the catalog has at least one of these, and inicia checks every one
@@ -127,8 +130,11 @@
             with a key only the site's publishing job holds. The exe has the matching public key
             built in. It takes the fetched catalog only when the signature matches, the catalog is
             no older than the one built into the exe (so it can never take you back to versions older
-            than the exe's own), and it has every app you picked. Otherwise it says why in its log and
-            uses its built-in catalog. <code>--built-in-catalog</code> skips the fetch.</p>
+            than the exe's own). Otherwise (offline, say) it says why in its log and uses its
+            built-in catalog. An app taken out of the latest catalog isn't installed from the
+            built-in one instead: it was taken out for a reason, and inicia says so.
+            <code>--built-in-catalog</code> skips the fetch, for someone who means to use the exe's
+            own copy.</p>
 
           <h2 id="proxy">Behind a proxy</h2>
           <p>inicia uses Windows' proxy settings (Settings › Network &amp; internet › Proxy),
@@ -143,7 +149,10 @@
           <p>Run the same file again any time. Apps older than the catalog's version are
             upgraded; up-to-date ones are skipped without downloading anything. Apps the catalog
             installs as "latest" (Chrome, Firefox, Spotify…) update themselves, so inicia leaves
-            an installed copy alone.</p>
+            an installed copy alone. In the picker (a plain <code>inicia.exe</code>),
+            <strong>Select updates</strong> ticks every app with a newer version. On the command
+            line, <code>inicia update</code> upgrades what's installed and installs nothing new,
+            which suits a scheduled task.</p>
 
           <h2 id="cli">From the command line</h2>
           <pre><code>inicia list                          # the catalog, by category
@@ -156,6 +165,10 @@ inicia install 7zip --dry-run        # show the plan, change nothing
 inicia install git --force           # reinstall even if it's there
 inicia install all --quiet --log C:\logs\inicia.log   # for scripts: no output, exit code 0 when all went well
 inicia status                        # catalog apps installed here, and which are out of date
+inicia update                        # upgrade what's installed here; install nothing new
+inicia update --dry-run              # what it would upgrade
+inicia uninstall vlc                 # remove an app, silently
+inicia export -o apps.txt            # what's installed here, for: inicia install -f apps.txt
 inicia install vlc --proxy proxy.corp:3128   # through this proxy server
 inicia install vlc --built-in-catalog         # the exe's own catalog, nothing fetched
 inicia check --signed https://adriandeleon.github.io/inicia/catalog.json   # the site's catalog and its signature</code></pre>
@@ -265,7 +278,16 @@ inicia install my-tool --catalog my-catalog.json</code></pre>
                 is installed that it won't replace. The log folder keeps the installer's log;
                 uninstalling the old version first usually helps.</td></tr>
               <tr><td>Windows' list of programs doesn't show it</td><td>The installer finished but
-                didn't register the app the way the catalog expects. It's usually installed anyway.</td></tr>
+                didn't register the app the way the catalog expects, so inicia can't tell it worked.
+                Look for it in Settings › Apps; if it's there, <a href="https://github.com/adriandeleon/inicia/issues/new">tell us</a>.</td></tr>
+              <tr><td>Windows still lists … not …</td><td>The installer ended without an error but
+                left the old version in place, often because the app was open or a restart is
+                pending. Restart Windows, then retry.</td></tr>
+              <tr><td>… is no longer in inicia's catalog</td><td>The app was taken out of the catalog
+                since your exe was made, usually because its installer could no longer be trusted
+                or downloaded. <code>--built-in-catalog</code> installs your exe's own copy anyway.</td></tr>
+              <tr><td>Another inicia is installing apps</td><td>It waits for the other one to finish
+                (or <strong>Cancel</strong>).</td></tr>
               <tr><td>Close … to update it</td><td>The app is open, and its installer would fail or
                 need a restart. Close it (its row lists the programs), and inicia carries on. From
                 the command line, close it and run inicia again.</td></tr>
@@ -288,7 +310,9 @@ inicia install my-tool --catalog my-catalog.json</code></pre>
               that expire): inicia doesn't get around that.</li>
             <li><strong>Installers that can't run silently</strong>, such as Nmap and Zenmap's free
               installer: silent install is part of the paid Nmap OEM edition.</li>
-            <li><strong>Uninstalling.</strong> Use Settings › Apps.</li>
+            <li><strong>Uninstalling from the window.</strong> <code>inicia uninstall</code> removes
+              apps from the command line; apps whose uninstaller can't run silently (it says
+              which) are removed from Settings › Apps.</li>
             <li><strong>Windows on 32-bit PCs</strong>, for most apps: the catalog has 64-bit
               installers.</li>
           </ul>

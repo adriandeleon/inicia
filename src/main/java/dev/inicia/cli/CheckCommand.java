@@ -39,7 +39,9 @@ final class CheckCommand implements Callable<Integer> {
             try {
                 Catalog catalog = CatalogOptions.read(source);
                 // requirements may name built-in apps, so they're checked against both together
-                List<String> missing = dev.inicia.catalog.CatalogReader.builtIn().with(catalog).missingRequirements();
+                Catalog together = dev.inicia.catalog.CatalogReader.builtIn().with(catalog);
+                List<String> missing = new java.util.ArrayList<>(together.missingRequirements(catalog.apps()));
+                missing.addAll(together.requirementCycles());
                 if (!missing.isEmpty()) {
                     bad++;
                     System.out.println(source + ": " + missing.size() + " problem" + (missing.size() == 1 ? "" : "s"));

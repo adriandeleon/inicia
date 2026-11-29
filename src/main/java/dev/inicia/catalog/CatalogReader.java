@@ -33,7 +33,7 @@ public final class CatalogReader {
     private static final Set<String> TOP_KEYS = Set.of("catalog", "apps");
     private static final Set<String> APP_KEYS = Set.of(
             "id", "name", "category", "description", "homepage", "version", "detect", "installers",
-            "note", "requires", "suite", "released", "license", "updatesWhileRunning");
+            "note", "requires", "suite", "released", "license", "updatesWhileRunning", "installMinutes");
     private static final Set<String> DETECT_KEYS = Set.of("displayName");
     private static final Set<String> INSTALLER_KEYS = Set.of("arch", "type", "url", "sha256", "signer", "args", "size", "runAs");
 
@@ -153,6 +153,15 @@ public final class CatalogReader {
                 problems.add(at + ".updatesWhileRunning: must be true or false");
             }
         }
+        Optional<java.time.Duration> installTimeout = Optional.empty();
+        JsonNode minutes = node.get("installMinutes");
+        if (minutes != null) {
+            if (minutes.isIntegralNumber() && minutes.canConvertToInt() && minutes.intValue() >= 1 && minutes.intValue() <= 240) {
+                installTimeout = Optional.of(java.time.Duration.ofMinutes(minutes.intValue()));
+            } else {
+                problems.add(at + ".installMinutes: must be a whole number of minutes, 1 to 240");
+            }
+        }
         List<String> requires = new ArrayList<>();
         JsonNode requiresNode = node.get("requires");
         if (requiresNode != null) {
@@ -190,7 +199,7 @@ public final class CatalogReader {
             return null;
         }
         return new App(id, name, category, description, homepage, version, detect, installers, note, requires, suite, released, license,
-                updatesWhileRunning);
+                updatesWhileRunning, installTimeout);
     }
 
     private Pattern detect(JsonNode node, String at, String name) {
