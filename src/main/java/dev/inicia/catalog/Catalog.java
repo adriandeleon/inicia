@@ -81,15 +81,72 @@ public final class Catalog {
 
     /** "app: requires x, which isn't in the catalog" for each requirement that names no app here. */
     public List<String> missingRequirements() {
+        return missingRequirements(apps.values());
+    }
+
+    /**
+     * The same, for these apps and everything they require: an app elsewhere in the catalog with a
+     * broken requirement mustn't stop the others from installing.
+     */
+    public List<String> missingRequirements(Collection<App> selected) {
         List<String> missing = new ArrayList<>();
-        for (App app : apps.values()) {
+        java.util.Set<String> seen = new java.util.HashSet<>();
+        java.util.ArrayDeque<App> todo = new java.util.ArrayDeque<>(selected);
+        while (!todo.isEmpty()) {
+            App app = todo.removeFirst();
+            if (!seen.add(app.id())) {
+                continue;
+            }
             for (String r : app.requires()) {
-                if (!apps.containsKey(r)) {
+                App required = apps.get(r);
+                if (required == null) {
                     missing.add(app.id() + ": requires " + r + ", which isn't in the catalog");
+                } else {
+                    todo.addLast(required);
                 }
             }
         }
         return missing;
+    }
+
+    /** "a requires b, which requires a" for each cycle of requirements, each reported once. */
+    public List<String> requirementCycles() {
+        List<String> cycles = new ArrayList<>();
+        java.util.Set<String> done = new java.util.HashSet<>();
+        java.util.Set<java.util.Set<String>> reported = new java.util.HashSet<>();
+        for (App app : apps.values()) {
+            findCycles(app, new ArrayList<>(), done, reported, cycles);
+        }
+        return cycles;
+    }
+
+    private void findCycles(App app, List<String> path, java.util.Set<String> done,
+                            java.util.Set<java.util.Set<String>> reported, List<String> cycles) {
+        int at = path.indexOf(app.id());
+        if (at >= 0) {
+            List<String> cycle = new ArrayList<>(path.subList(at, path.size()));
+            if (reported.add(java.util.Set.copyOf(cycle))) {
+                cycle.add(app.id());
+                StringBuilder sb = new StringBuilder(cycle.getFirst());
+                for (String id : cycle.subList(1, cycle.size())) {
+                    sb.append(sb.indexOf(" requires ") < 0 ? " requires " : ", which requires ").append(id);
+                }
+                cycles.add(sb.toString());
+            }
+            return;
+        }
+        if (done.contains(app.id())) {
+            return;
+        }
+        path.add(app.id());
+        for (String r : app.requires()) {
+            App required = apps.get(r);
+            if (required != null) {
+                findCycles(required, path, done, reported, cycles);
+            }
+        }
+        path.removeLast();
+        done.add(app.id());
     }
 
     /**

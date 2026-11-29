@@ -25,11 +25,15 @@ import java.util.concurrent.Callable;
                 "inicia.exe. The commands below are the command line, for scripts and administrators."},
         subcommands = {
                 InstallCommand.class,
+                UpdateCommand.class,
+                UninstallCommand.class,
                 ListCommand.class,
                 StatusCommand.class,
                 HashCommand.class,
                 CheckCommand.class,
+                ExportCommand.class,
                 GuiCommand.class,
+                DiagnoseCommand.class,
                 CommandLine.HelpCommand.class})
 public final class Main implements Callable<Integer> {
 
@@ -44,6 +48,8 @@ public final class Main implements Callable<Integer> {
     boolean silent;
 
     public static void main(String[] args) {
+        // before anything can load a DLL: none from inicia's own folder (usually Downloads)
+        dev.inicia.windows.DllSearch.limitToSystem32();
         System.exit(run(args));
     }
 
@@ -87,7 +93,14 @@ public final class Main implements Callable<Integer> {
         List<String> args = new ArrayList<>(List.of("gui"));
         args.addAll(ids);
         boolean elevate = !ids.isEmpty() && !Elevation.isElevated();
-        int code = Elevation.start(GuiCommand.self(), args, elevate, true, false);
+        int code;
+        try {
+            code = Elevation.start(GuiCommand.self(), args, elevate, true, false);
+        } catch (java.io.IOException e) {
+            // no console to read (it was just hidden): say it in a dialog
+            Messages.show(e.getMessage());
+            return 1;
+        }
         if (code == Elevation.DECLINED) {
             Messages.show("inicia needs administrator rights to install apps, and Windows wasn't given them. "
                     + "Nothing was installed.");

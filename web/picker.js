@@ -436,7 +436,7 @@ async function main() {
   }
   const known = new Set(state.apps.map((a) => a.id));
   // a shared link wins; otherwise this browser's saved picks
-  const fromLink = expand(decodeURIComponent(location.hash.slice(1)).split(",")).filter((id) => known.has(id));
+  const fromLink = expand(inicia.decode(location.hash.slice(1)).split(",")).filter((id) => known.has(id));
   for (const id of fromLink.length ? fromLink : savedSelection()) {
     if (known.has(id)) state.selected.add(id);
   }
@@ -461,7 +461,7 @@ async function main() {
   document.getElementById("forget").addEventListener("click", forgetSelection);
   // a link to this same page with other picks (#7zip,vlc) changes only the address's hash
   window.addEventListener("hashchange", () => {
-    const ids = expand(decodeURIComponent(location.hash.slice(1)).split(",")).filter((id) => known.has(id));
+    const ids = expand(inicia.decode(location.hash.slice(1)).split(",")).filter((id) => known.has(id));
     if (!ids.length) return;
     state.selected.clear();
     select(state.apps.filter((a) => ids.includes(a.id)), true);

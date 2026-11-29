@@ -66,6 +66,20 @@ jobs:
           web/assemble.sh "$RUNNER_TEMP/exe/inicia.exe"
           test -f target/web/inicia.exe
 
+      # a signature carries the time it was made, and inicia refuses one older than its built-in
+      # catalog; so re-running an old run would sign an old catalog as today's, and every inicia
+      # would take it: a rollback. Only main's newest commit is signed and deployed (a newer push
+      # has its own run queued)
+      - name: Check this is main's newest commit
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          tip=$(gh api "repos/$GITHUB_REPOSITORY/commits/main" --jq .sha)
+          if [[ "$tip" != "$GITHUB_SHA" ]]; then
+            echo "::error::this run is for $GITHUB_SHA, but main is at $tip now: an older catalog isn't signed again; run the workflow on main instead"
+            exit 1
+          fi
+
       # catalog.json.sig: what lets an inicia.exe downloaded earlier take today's catalog
       - name: Sign the catalog
         env:

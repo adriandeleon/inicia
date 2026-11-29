@@ -70,6 +70,23 @@ class WorkFolderTest {
         }
     }
 
+    @Test
+    void oldRunsFoldersArePrunedAndNothingElse(@TempDir Path tmp) throws Exception {
+        java.time.Instant now = java.time.Instant.now();
+        Path old = Files.createDirectories(tmp.resolve("inicia-old"));
+        Files.writeString(old.resolve("setup.exe"), "x");
+        Files.setLastModifiedTime(old, java.nio.file.attribute.FileTime.from(now.minus(java.time.Duration.ofDays(30))));
+        Path recent = Files.createDirectories(tmp.resolve("inicia-recent"));
+        Path other = Files.createDirectories(tmp.resolve("someone-else"));
+        Files.setLastModifiedTime(other, java.nio.file.attribute.FileTime.from(now.minus(java.time.Duration.ofDays(30))));
+
+        WorkFolder.prune(tmp, now.minus(WorkFolder.KEPT));
+
+        assertThat(old).doesNotExist();
+        assertThat(recent).exists();
+        assertThat(other).exists();
+    }
+
     private static boolean trySymlink(Path link, Path target) {
         try {
             Files.createSymbolicLink(link, target);

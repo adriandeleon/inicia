@@ -96,7 +96,7 @@ public class Downloader {
         return fetch(url, target, (bytes, total) -> { });
     }
 
-    /** A download that trying again won't fix: plain http, a redirect off https, a 4xx answer. */
+    /** A download that trying again won't fix: plain http, a redirect off https, most 4xx answers. */
     static final class Refused extends IOException {
         Refused(String message) {
             super(message);
@@ -175,16 +175,7 @@ public class Downloader {
         HttpResponse<InputStream> response = client.send(request, HttpResponse.BodyHandlers.ofInputStream());
         URI from = response.uri();
         try (InputStream body = response.body()) {
-            int status = response.statusCode();
-            if (status == 407) {
-                throw new Refused(PROXY_LOGIN);
-            }
-            if (status >= 400 && status < 500) {
-                throw new Refused("HTTP " + status + " from " + from.getHost());
-            }
-            if (status != 200) {
-                throw new IOException("HTTP " + status + " from " + from.getHost());
-            }
+            checkStatus(response.statusCode(), from.getHost());
             if (!"https".equalsIgnoreCase(from.getScheme())) {
                 throw new Refused("the download was redirected off https, to " + from);
             }
@@ -197,6 +188,23 @@ public class Downloader {
             }
             Files.move(part, target, StandardCopyOption.REPLACE_EXISTING);
             return new Download(target, HexFormat.of().formatHex(sha.digest()), size, from);
+        }
+    }
+
+    /**
+     * Throws unless the answer is 200: a {@link Refused} for what trying again won't fix, else a
+     * plain IOException, which is tried again. 408 (the server gave up waiting) and 429 (too many
+     * requests) pass with time; the rest of 4xx won't.
+     */
+    static void checkStatus(int status, String host) throws IOException {
+        if (status == 407) {
+            throw new Refused(PROXY_LOGIN);
+        }
+        if (status >= 400 && status < 500 && status != 408 && status != 429) {
+            throw new Refused("HTTP " + status + " from " + host);
+        }
+        if (status != 200) {
+            throw new IOException("HTTP " + status + " from " + host);
         }
     }
 

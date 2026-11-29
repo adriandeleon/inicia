@@ -72,4 +72,21 @@ class PlannerTest {
         assertThat(steps).extracting(s -> s.app().id() + " " + s.action())
                 .containsExactly("vcredist " + Step.Action.PRESENT, "keepassxc " + Step.Action.REINSTALL);
     }
+
+    @Test
+    void anUpdateKeepsOnlyWhatsInstalled() throws Exception {
+        dev.inicia.catalog.Catalog catalog = dev.inicia.catalog.CatalogReader.read("t", """
+                { "catalog": 1, "apps": [
+                  { "id": "old", "name": "Old", "version": "2.0",
+                    "installers": [ { "arch": "x64", "type": "msi", "url": "https://example.com/a.msi", "signer": "E" } ] },
+                  { "id": "current", "name": "Current", "version": "2.0",
+                    "installers": [ { "arch": "x64", "type": "msi", "url": "https://example.com/b.msi", "signer": "E" } ] },
+                  { "id": "absent", "name": "Absent", "version": "2.0",
+                    "installers": [ { "arch": "x64", "type": "msi", "url": "https://example.com/c.msi", "signer": "E" } ] } ] }
+                """);
+        List<Step> steps = Planner.onlyInstalled(Planner.plan(catalog.apps(),
+                List.of(new InstalledApp("Old", "1.0"), new InstalledApp("Current", "2.0")), Arch.X64, false));
+        assertThat(steps).extracting(s -> s.app().id() + " " + s.action())
+                .containsExactly("old UPGRADE", "current UP_TO_DATE");
+    }
 }

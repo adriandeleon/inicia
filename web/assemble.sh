@@ -16,7 +16,11 @@ python3 "$root/web/build-pages.py" "$out"
 cp "$root/src/main/resources/dev/inicia/catalog.json" "$out/catalog.json"
 cp "$root/web/brand/inicia.svg" "$out/favicon.svg"
 cp "$root/web/brand/favicon.ico" "$root/web/brand/apple-touch-icon.png" "$out/"
-cp "$root"/web/icons/*.svg "$root"/web/icons/*.png "$out/icons/" 2>/dev/null || true
+# either kind of icon may be missing; any other failure to copy one is a real error
+shopt -s nullglob
+icons=("$root"/web/icons/*.svg "$root"/web/icons/*.png)
+shopt -u nullglob
+if (( ${#icons[@]} )); then cp "${icons[@]}" "$out/icons/"; fi
 
 # a stamp on the pages' own scripts and stylesheet, so a browser holding an older copy of the
 # site never runs a new page with an old script or the other way round

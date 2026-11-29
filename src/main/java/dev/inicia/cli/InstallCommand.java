@@ -8,6 +8,7 @@ import dev.inicia.engine.Progress;
 import dev.inicia.engine.Selection;
 import dev.inicia.engine.Step;
 import dev.inicia.windows.Elevation;
+import dev.inicia.windows.InstanceLock;
 import picocli.CommandLine.Command;
 import picocli.CommandLine.Mixin;
 import picocli.CommandLine.Option;
@@ -59,6 +60,9 @@ final class InstallCommand implements Callable<Integer> {
 
     @Mixin
     CatalogOptions catalog = new CatalogOptions();
+
+    /** Set by {@code inicia update}: only the apps installed here that have a newer version. */
+    boolean update;
 
     private PrintStream out = System.out;
 
@@ -120,8 +124,11 @@ final class InstallCommand implements Callable<Integer> {
             wanted.addAll(Selection.fromListFile(file));
         }
         if (wanted.isEmpty()) {
-            System.err.println("Nothing to install: name apps (inicia install 7zip vlc) or a list file (-f apps.txt).");
-            return 2;
+            if (!update) {
+                System.err.println("Nothing to install: name apps (inicia install 7zip vlc) or a list file (-f apps.txt).");
+                return 2;
+            }
+            wanted.add(Catalog.ALL);
         }
         Catalog cat = catalog.load(wanted);
         List<App> apps = CatalogOptions.resolve(cat, wanted);
@@ -131,12 +138,16 @@ final class InstallCommand implements Callable<Integer> {
             return 2;
         }
         List<Step> steps = Planner.plan(apps, Platform.installed(), Platform.arch(), force, cat.expand(wanted));
+        if (update) {
+            steps = Planner.onlyInstalled(steps);
+        }
         printPlan(steps, cat.expand(wanted));
 
         long toRun = steps.stream().filter(s -> s.action().runs()).count();
         if (dryRun || toRun == 0) {
             if (toRun == 0) {
-                out.println("Nothing to do.");
+                out.println(update ? (steps.isEmpty() ? "None of these apps are installed here." : "Everything is up to date.")
+                        : "Nothing to do.");
             }
             return 0;
         }
@@ -152,7 +163,11 @@ final class InstallCommand implements Callable<Integer> {
         Path work = Installation.workFolder();
         Engine engine = Installation.engine(work, Progress.printing(out));
         out.println();
-        Installation.Summary summary = Installation.Summary.of(engine.run(steps));
+        Installation.Summary summary;
+        try (InstanceLock lock = InstanceLock.acquire(
+                () -> out.println("Another inicia is installing apps: waiting for it to finish."), () -> false)) {
+            summary = Installation.Summary.of(engine.run(steps));
+        }
 
         out.println();
         out.println("Done: " + summary.counts() + ".");
@@ -200,8 +215,7 @@ final class InstallCommand implements Callable<Integer> {
     }
 
     private int relaunchElevated(List<String> wanted) throws IOException, InterruptedException {
-        Path exe = Path.of(ProcessHandle.current().info().command().orElseThrow());
-        List<String> args = new ArrayList<>(List.of("install"));
+        List<String> args = new ArrayList<>(List.of(update ? "update" : "install"));
         args.addAll(wanted);
         // the elevated copy starts in System32: every path it gets must be absolute
         args.addAll(catalog.relaunchArgs());
@@ -212,24 +226,7 @@ final class InstallCommand implements Callable<Integer> {
             args.add("--log");
             args.add(log.toAbsolutePath().toString());
         }
-        if (quiet) {
-            // no window to read: the elevated copy runs hidden, and its exit code is ours
-            args.add("--quiet");
-            int code = Elevation.start(exe, args, true, true, true);
-            if (code == Elevation.DECLINED) {
-                System.err.println("The administrator prompt was declined; nothing was installed.");
-                return 3;
-            }
-            return code;
-        }
-        args.add("--pause");
-        out.println();
-        out.println("Installing needs administrator rights: Windows will ask, and the installs run in a new window.");
-        int code = Elevation.start(exe, args, true, false, true);
-        if (code == Elevation.DECLINED) {
-            out.println("The administrator prompt was declined; nothing was installed.");
-            return 3;
-        }
+        int code = Installation.relaunchElevated(args, quiet, out);
         // the elevated window showed everything and waited for Enter; this one needn't
         pause = false;
         return code;

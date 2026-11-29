@@ -66,6 +66,37 @@ final class Installation {
         return Platform.isWindows() ? dev.inicia.windows.WorkFolder.create() : Files.createTempDirectory("inicia-");
     }
 
+    /**
+     * Runs inicia again as administrator with these arguments (Windows' UAC prompt), and waits.
+     * Quiet, the copy runs hidden and its exit code is the only output; else it gets a console
+     * window of its own that waits for Enter, since the installs are shown there.
+     *
+     * @return its exit code; 3 when the prompt was declined
+     */
+    static int relaunchElevated(List<String> args, boolean quiet, java.io.PrintStream out)
+            throws IOException, InterruptedException {
+        Path exe = Path.of(ProcessHandle.current().info().command().orElseThrow());
+        List<String> all = new java.util.ArrayList<>(args);
+        if (quiet) {
+            all.add("--quiet");
+            int code = dev.inicia.windows.Elevation.start(exe, all, true, true, true);
+            if (code == dev.inicia.windows.Elevation.DECLINED) {
+                System.err.println("The administrator prompt was declined; nothing was changed.");
+                return 3;
+            }
+            return code;
+        }
+        all.add("--pause");
+        out.println();
+        out.println("This needs administrator rights: Windows will ask, and it carries on in a new window.");
+        int code = dev.inicia.windows.Elevation.start(exe, all, true, false, true);
+        if (code == dev.inicia.windows.Elevation.DECLINED) {
+            out.println("The administrator prompt was declined; nothing was changed.");
+            return 3;
+        }
+        return code;
+    }
+
     /** Deletes the run's folder when nothing failed; a failed run keeps it for its logs. */
     static boolean cleanUp(Path work, Summary summary) throws IOException {
         if (!summary.failed().isEmpty()) {

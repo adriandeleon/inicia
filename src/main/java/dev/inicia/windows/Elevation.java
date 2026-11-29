@@ -50,18 +50,35 @@ public final class Elevation {
                 try {
                   $p = Start-Process @a
                   if ($env:INICIA_WAIT -eq '1') { $p.ExitCode } else { 0 }
-                } catch { 1223 }
+                } catch {
+                  # a declined UAC prompt is ERROR_CANCELLED inside whatever Start-Process threw;
+                  # anything else (the exe gone, a policy) is said as it is
+                  $e = $_.Exception
+                  while ($e -and -not ($e -is [ComponentModel.Win32Exception])) { $e = $e.InnerException }
+                  if ($e -and $e.NativeErrorCode -eq 1223) { 1223 } else { 'error ' + $_.Exception.Message }
+                }
                 """;
         String out = PowerShell.run(script, Map.of(
                 "INICIA_EXE", exe.toString(),
                 "INICIA_ARGS", commandLine(args),
                 "INICIA_ELEVATE", elevate ? "1" : "0",
                 "INICIA_HIDDEN", hidden ? "1" : "0",
-                "INICIA_WAIT", wait ? "1" : "0"));
+                "INICIA_WAIT", wait ? "1" : "0"),
+                // waiting, it lasts as long as the installs do
+                wait ? java.time.Duration.ofHours(24) : PowerShell.TIMEOUT);
+        return exitCode(out);
+    }
+
+    /** What the start script printed: an exit code, or "error" and why it couldn't start. */
+    static int exitCode(String out) throws IOException {
+        String s = out.strip();
+        if (s.startsWith("error ")) {
+            throw new IOException("Windows couldn't start inicia as administrator: " + s.substring("error ".length()).strip());
+        }
         try {
-            return Integer.parseInt(out.strip());
+            return Integer.parseInt(s.lines().reduce((a, b) -> b).orElse("").strip());
         } catch (NumberFormatException e) {
-            return 1;
+            throw new IOException("Windows couldn't start inicia as administrator" + (s.isEmpty() ? "" : ": " + s));
         }
     }
 

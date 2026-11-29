@@ -52,6 +52,15 @@ public final class Planner {
         return new Step(app, older ? Step.Action.UPGRADE : Step.Action.UP_TO_DATE, installer, found);
     }
 
+    /**
+     * What {@code inicia update} does with a plan: the apps that are installed here, upgraded when
+     * the catalog has a newer version; apps that aren't installed are left out, the ones others
+     * require included (an update installs nothing new).
+     */
+    public static List<Step> onlyInstalled(List<Step> steps) {
+        return steps.stream().filter(s -> s.installed().isPresent()).toList();
+    }
+
     /** The installed entries the app's pattern matches. */
     public static List<InstalledApp> installedEntries(App app, List<InstalledApp> installed) {
         return installed.stream().filter(e -> app.detect().matcher(e.displayName()).find()).toList();

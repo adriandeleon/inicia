@@ -58,6 +58,23 @@ public final class InstallerCommand {
     }
 
     /**
+     * Removes an MSIX package, for the account this runs as (the signed-in user's, through a
+     * scheduled task), with the same exit codes as adding one.
+     */
+    public static List<String> removePackage(String packageFullName) {
+        String script = "$ProgressPreference = 'SilentlyContinue'; $ErrorActionPreference = 'Stop'; "
+                + "try { Remove-AppxPackage -Package " + singleQuoted(packageFullName) + "; exit 0 } "
+                + "catch { $h = $_.Exception.HResult; "
+                + "if ($_.Exception.Message -match 'HRESULT: 0x([0-9A-Fa-f]{8})') { $h = [Convert]::ToInt32($Matches[1], 16) }; "
+                + "if ($h -eq 0) { $h = 1 }; exit $h }";
+        List<String> cmd = new ArrayList<>();
+        cmd.add(system32("WindowsPowerShell", "v1.0", "powershell.exe").toString());
+        cmd.addAll(List.of("-NoProfile", "-NonInteractive", "-WindowStyle", "Hidden", "-ExecutionPolicy", "Bypass",
+                "-Command", script));
+        return cmd;
+    }
+
+    /**
      * A PowerShell single-quoted string. PowerShell takes the typographic quotes (\u2018 \u2019
      * \u201A \u201B) for single quotes too, so a path like C:\\Users\\O\u2019Brien needs them
      * doubled as well; a double quote would end the argument on the command line, and no Windows

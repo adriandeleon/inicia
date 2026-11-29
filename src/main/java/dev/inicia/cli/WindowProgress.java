@@ -11,7 +11,10 @@ import java.util.List;
 import java.util.Locale;
 import java.util.Map;
 
-/** Shows the engine's progress in the window: each app's status, and one bar for the whole run. */
+/**
+ * Shows the engine's progress in the window: each app's status, and one bar for the whole run.
+ * Synchronized: the next app's download reports from its own thread while the current one installs.
+ */
 final class WindowProgress implements Progress {
 
     // how far through an app each step is, for the overall bar: the download is most of the wait
@@ -30,22 +33,23 @@ final class WindowProgress implements Progress {
     }
 
     @Override
-    public void line(String text) {
+    public synchronized void line(String text) {
         ui.send(WinFormsUi.event("log").put("text", text));
     }
 
     @Override
-    public void phase(App app, Phase phase) {
+    public synchronized void phase(App app, Phase phase) {
         String what = switch (phase) {
             case DOWNLOADING -> "Downloading";
             case CHECKING -> "Checking the download";
             case INSTALLING -> "Installing";
         };
-        done.put(app.id(), switch (phase) {
+        // never backwards: a download that ran while the app before installed is already partway
+        done.merge(app.id(), switch (phase) {
             case DOWNLOADING -> 0.0;
             case CHECKING -> DOWNLOADED;
             case INSTALLING -> CHECKED;
-        });
+        }, Math::max);
         app(app, what + "…", "working");
         int index = running.indexOf(app) + 1;
         activity = what + " " + app.name() + (running.size() > 1 ? " (" + index + " of " + running.size() + ")" : "") + "…";
@@ -58,14 +62,14 @@ final class WindowProgress implements Progress {
     }
 
     @Override
-    public void waitingForClose(App app, List<String> programs) {
+    public synchronized void waitingForClose(App app, List<String> programs) {
         app(app, "Close " + app.name() + " to update it (" + String.join(", ", programs) + ")", "note");
         activity = "Waiting for " + app.name() + " to be closed…";
         overall();
     }
 
     @Override
-    public void downloaded(App app, long bytes, long total) {
+    public synchronized void downloaded(App app, long bytes, long total) {
         if (total > 0) {
             long percent = bytes * 100 / total;
             if (shown.getOrDefault(app.id(), -1L) == percent) {
@@ -86,7 +90,7 @@ final class WindowProgress implements Progress {
     }
 
     @Override
-    public void finished(Engine.Result result) {
+    public synchronized void finished(Engine.Result result) {
         App app = result.app();
         String state = switch (result.status()) {
             case INSTALLED -> "ok";

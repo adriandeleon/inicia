@@ -62,25 +62,74 @@ final class PowerShell {
         stdin.flush();
     }
 
+    /** How long a script may take: reading the installed programs, checking a signature. */
+    static final java.time.Duration TIMEOUT = java.time.Duration.ofMinutes(2);
+
     static String run(String script, Map<String, String> env) throws IOException, InterruptedException {
+        return run(script, env, TIMEOUT);
+    }
+
+    /**
+     * Runs a script and returns what it printed. Its output and errors are read while it runs, on
+     * threads of their own, so a script that hangs is stopped at {@code timeout} rather than holding
+     * inicia for good; when it fails, the end of what it wrote to stderr says why.
+     */
+    static String run(String script, Map<String, String> env, java.time.Duration timeout)
+            throws IOException, InterruptedException {
         // UTF-8 out, whatever the console's code page: display names aren't all ASCII
         String full = "[Console]::OutputEncoding = [Text.UTF8Encoding]::new($false)\n"
                 + "$ProgressPreference = 'SilentlyContinue'\n" + script;
-        ProcessBuilder pb = process(false).redirectError(ProcessBuilder.Redirect.DISCARD);
+        ProcessBuilder pb = process(false);
         pb.environment().putAll(env);
         Process p = pb.start();
+        java.util.concurrent.CompletableFuture<byte[]> out = drain(p.getInputStream());
+        java.util.concurrent.CompletableFuture<byte[]> err = drain(p.getErrorStream());
         try (java.io.OutputStream stdin = p.getOutputStream()) {
             sendScript(stdin, full);
         }
-        byte[] outBytes = p.getInputStream().readAllBytes();
-        if (!p.waitFor(2, TimeUnit.MINUTES)) {
+        if (!p.waitFor(timeout.toMillis(), TimeUnit.MILLISECONDS)) {
             p.destroyForcibly();
-            throw new IOException("PowerShell didn't finish");
+            throw new IOException("PowerShell didn't finish in " + describe(timeout));
         }
         if (p.exitValue() != 0) {
-            throw new IOException("PowerShell exited with code " + p.exitValue());
+            String why = lastLines(new String(join(err), StandardCharsets.UTF_8));
+            throw new IOException("PowerShell exited with code " + p.exitValue() + (why.isEmpty() ? "" : ": " + why));
         }
-        String out = new String(outBytes, StandardCharsets.UTF_8);
-        return out.startsWith("\uFEFF") ? out.substring(1) : out;
+        String text = new String(join(out), StandardCharsets.UTF_8);
+        return text.startsWith("\uFEFF") ? text.substring(1) : text;
+    }
+
+    private static java.util.concurrent.CompletableFuture<byte[]> drain(java.io.InputStream in) {
+        java.util.concurrent.CompletableFuture<byte[]> f = new java.util.concurrent.CompletableFuture<>();
+        Thread t = new Thread(() -> {
+            try (in) {
+                f.complete(in.readAllBytes());
+            } catch (IOException e) {
+                f.complete(new byte[0]);
+            }
+        }, "inicia-powershell-output");
+        t.setDaemon(true);
+        t.start();
+        return f;
+    }
+
+    private static byte[] join(java.util.concurrent.CompletableFuture<byte[]> f) throws InterruptedException {
+        try {
+            // the process has ended, so its pipes close: this is a moment at most
+            return f.get(10, TimeUnit.SECONDS);
+        } catch (java.util.concurrent.ExecutionException | java.util.concurrent.TimeoutException e) {
+            return new byte[0];
+        }
+    }
+
+    /** The last few lines of an error, on one line: PowerShell's own messages run long. */
+    static String lastLines(String stderr) {
+        java.util.List<String> lines = stderr.lines().map(String::strip).filter(l -> !l.isEmpty()).toList();
+        String tail = String.join(" ", lines.subList(Math.max(0, lines.size() - 3), lines.size()));
+        return tail.length() > 300 ? tail.substring(0, 300) + "…" : tail;
+    }
+
+    private static String describe(java.time.Duration d) {
+        return d.toMinutes() >= 1 ? d.toMinutes() + (d.toMinutes() == 1 ? " minute" : " minutes") : d.toSeconds() + " seconds";
     }
 }

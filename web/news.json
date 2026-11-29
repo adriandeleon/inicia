@@ -1,5 +1,17 @@
 [
   {
+    "date": "2026-11-29",
+    "title": "Update, uninstall and export",
+    "text": "Three new commands. inicia update upgrades the catalog apps installed on a PC and installs nothing new, which suits a scheduled task. inicia uninstall removes apps silently, with the uninstaller Windows lists for each; one found in the signed-in user's part of the registry only ever runs as that user, never as administrator. And inicia export writes the apps installed on a PC to a list another PC installs from with inicia install -f. In the window, Select updates ticks every app with a newer version.",
+    "apps": []
+  },
+  {
+    "date": "2026-11-29",
+    "title": "Installs that say what really happened",
+    "text": "An installer that exits without an error but leaves the old version in place, or nothing at all, now counts as failed instead of installed. While one app installs, the next one's download already starts, so a long list finishes sooner. A second inicia waits for the first rather than failing with \"another installation is already running\", an installer that runs too long is stopped along with everything it started, and Visual Studio's Build Tools get two hours. inicia.exe no longer loads DLLs from the folder it's in. An app taken out of the catalog since your exe was made is no longer installed from the exe's own copy; inicia says it was taken out. And typing [ in the window's search box no longer breaks it.",
+    "apps": []
+  },
+  {
     "date": "2026-11-28",
     "title": "VS Code, PowerToys, OBS Studio, GIMP and five more",
     "text": "Nine new apps: Visual Studio Code and PowerToys, installed for all users; KeePassXC, the password manager; OBS Studio and GIMP; Thunderbird and Discord; Steam; and qBittorrent. Each download is checked by its SHA-256 and its publisher's signature, except Steam, which always gets Valve's latest installer and is checked by its signature alone, and qBittorrent, whose installer isn't signed, by its SHA-256 alone. Discord installs for the signed-in user. And Firefox, Notepad++, PuTTY, KeePassXC, PowerToys and VS Code have their ARM64 builds.",

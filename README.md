@@ -29,6 +29,9 @@ inicia install 7zip --dry-run            # what it would do
 inicia install 7zip --force              # reinstall, even when it's up to date (not what it requires)
 inicia install all --quiet --log C:\logs\inicia.log   # no output; exit code 0 when all went well
 inicia status                            # catalog apps installed here, and which are out of date
+inicia update                            # upgrade what's installed here, install nothing new (for a scheduled task)
+inicia uninstall vlc                     # remove apps, silently, with the uninstaller Windows lists
+inicia export -o apps.txt                # the catalog apps installed here, for inicia install -f apps.txt
 inicia_7zip_vlc.exe --silent             # a downloaded exe's apps, with no window and no output
 inicia_7zip_vlc.exe --cli                # the same, in the console
 inicia install vlc --proxy proxy.corp:3128   # through a proxy (else INICIA_PROXY, HTTPS_PROXY, or Windows' settings)
@@ -50,6 +53,19 @@ An app that's open when inicia would update it is waited for in the window ("Clo
 update it") and fails with that message on the command line; apps marked `updatesWhileRunning`
 (Chrome, Slack, Dropbox) aren't waited for.
 
+`inicia uninstall <ids>` removes apps with what Windows' list of programs says removes them: an
+MSI by its product code, an MSIX package with Remove-AppxPackage, otherwise the entry's quiet
+uninstall command (or, for NSIS and Inno Setup installers, its uninstall command with their
+silent switches), then checks Windows no longer lists the app. Where the entry is decides who
+runs it: one in the machine's part of the registry runs as administrator, one in the signed-in
+user's part (which any program they run can write) and a package only ever as that user. An
+uninstaller given without its full path, or one in a user's folder named by the machine's part,
+is refused rather than run as administrator. Apps it required stay installed.
+
+One inicia installs at a time (a second waits, in the window or the console), and while one app
+installs, the next one's download already starts. An install counts only when Windows lists
+the app afterwards at the catalog's version.
+
 ## The catalog it fetches
 
 Each run, inicia fetches `catalog.json` and `catalog.json.sig` from the website and uses them in
@@ -57,8 +73,10 @@ place of its built-in catalog, so a saved exe installs current versions. The `.s
 the publication time and an Ed25519 signature over `inicia-catalog 1\n<time>\n` plus the
 catalog's bytes (`SignedCatalog.java`). The exe takes the catalog only when the signature matches
 the public key built into it (`src/main/resources/dev/inicia/catalog-key.pub`), when it was
-published no earlier than the exe was built (no rolling back by replaying an old one), when it
-can read it, and when it has every app asked for; otherwise it logs why and uses its own.
+published no earlier than the exe was built (no rolling back by replaying an old one), and when it
+can read it; otherwise (offline, say) it logs why and uses its own. An app the latest catalog no
+longer has is not installed from the built-in one instead: it was taken out for a reason, and
+inicia says so; `--built-in-catalog` installs the exe's own copy for someone who means to.
 
 - `tools/catalog-key.sh` makes the key pair: the private key goes straight into the
   `CATALOG_SIGNING_KEY` secret of the `catalog-signing` environment, which only `main` can use (so a
@@ -121,6 +139,7 @@ inicia install my-tool --catalog my-catalog.json
 | `args` | extra arguments after the type's own |
 | `runAs` | `user`: run the installer as the signed-in user, without administrator rights: for installers that refuse to run elevated (Spotify's), and per-user ones (rustup), which would otherwise install for the administrator whose password was typed into the UAC prompt |
 | `size` | the download's size in bytes; shown on the page, and the progress total when the server doesn't say |
+| `installMinutes` | how long its installer may run before it's stopped (with everything it started), 1 to 240. Default: 30. Visual Studio's Build Tools have 120 |
 
 Every `url` must be https, and redirects are never followed to plain http.
 
@@ -185,21 +204,29 @@ it.
 
 ## CI
 
-- `ci.yml`, on every pull request and push to main: the tests on Linux and Windows, the native
-  exe (checked for Visual C++ runtime imports, then smoke-tested by really installing 7-Zip,
-  PuTTY and, as `inicia_peazip.exe --silent`, PeaZip on the runner, then every catalog app the
-  change adds or changes, from `tools/changed-apps.py`), the site's data
+- `ci.yml`, on every pull request and push to main: the tests on Linux and Windows (with a
+  check that the window's `ui.ps1` parses, where PowerShell is installed), the native exe
+  (checked for Visual C++ runtime imports and with `inicia diagnose` for the Windows calls it
+  makes, then smoke-tested by really installing 7-Zip, PuTTY and, as `inicia_peazip.exe
+  --silent`, PeaZip on the runner, exporting, updating and uninstalling PuTTY, then every catalog
+  app the change adds or changes, from `tools/changed-apps.py`, which compares with where the
+  branch left main when the run has no base commit), the site's data
   (`tools/check-site.py`: every app has an icon, a license and a News entry, and every pinned
   app a version source), that the site's JavaScript parses and the site assembles, and
   actionlint.
 - `pages.yml`, on every push to main: builds the exe and publishes the website, with the exe the
   download buttons serve and the signed catalog, on GitHub Pages (https://adriandeleon.github.io/inicia/). The
-  repository's Pages source must be set to GitHub Actions.
+  repository's Pages source must be set to GitHub Actions. It signs only main's newest commit (a
+  re-run of an old run would otherwise sign an old catalog as new), and on main a missing
+  signing key fails the run rather than publishing an unsigned catalog.
 - `catalog-updates.yml`, daily: `tools/update-catalog.py` looks for new versions of every pinned
   app (where to look is in `tools/sources.json`: GitHub releases, winget's manifests, or
-  Adoptium's API), downloads and hashes each new installer (its SHA-256 must match the one the
-  source publishes), updates `catalog.json` and `news.json` on the `catalog-updates` branch and
-  opens a pull request. It then installs the updated apps on Windows with inicia from that branch
+  Adoptium's API; each source names the hosts its downloads may come from, `"hosts"`), downloads
+  and hashes each new installer (its SHA-256 must match the one the source publishes), updates
+  `catalog.json` and `news.json` on the `catalog-updates` branch and opens a pull request. The
+  pull request's summary lists, to check by hand, any download whose source published no hash
+  (trusted on first download) and any that moved to another host. A source that fails doesn't
+  hold back the others' updates; the job still fails afterwards, to be looked at. It then installs the updated apps on Windows with inicia from that branch
   and comments with the result. Merging it publishes the new versions. Opening the pull request
   needs Settings > Actions > General > "Allow GitHub Actions to create and approve pull requests".
   A new pinned app needs an entry in `tools/sources.json`.
@@ -214,9 +241,9 @@ it.
   protected your PC" warning.
 - A remote `--catalog` of your own is trusted as far as its https host is; only the site's
   catalog is signed.
-- Downloads go to the user's temp folder, which unelevated programs of the same user can write
-  to between the check and the run; they should go to a folder only administrators can write.
-- Uninstall.
+- Uninstalling from the window: `inicia uninstall` is command-line only, and an app whose
+  uninstaller can't run silently (an `exe` installer with no QuietUninstallString) is removed from
+  Settings > Apps.
 
 ## License
 

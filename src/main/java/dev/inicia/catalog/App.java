@@ -25,12 +25,14 @@ import java.util.regex.Pattern;
  *                    Subscription; shown on the site and in the picker
  * @param updatesWhileRunning its installer updates it while it's open (Chrome, Slack): inicia
  *                    doesn't ask for it to be closed first
+ * @param installTimeout how long its installer may run before it's stopped, when the default
+ *                    (30 minutes) is too short: Visual Studio's Build Tools download gigabytes
  */
 public record App(String id, String name, String category, String description, String homepage,
                   Optional<String> version, Pattern detect, List<Installer> installers,
                   Optional<String> note, List<String> requires, Optional<String> suite,
                   Optional<java.time.LocalDate> released, Optional<String> license,
-                  boolean updatesWhileRunning) {
+                  boolean updatesWhileRunning, Optional<java.time.Duration> installTimeout) {
 
     public App {
         installers = List.copyOf(installers);

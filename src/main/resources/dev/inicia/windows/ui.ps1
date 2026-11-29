@@ -321,17 +321,23 @@ function Filter-Picker {
   $text = $search.Text.Trim()
   $script:filtering = $true
   $list.BeginUpdate()
-  $list.Items.Clear()
-  foreach ($item in $script:allItems) {
-    if (-not $text -or $item.Text -like "*$text*" -or $item.SubItems[4].Text -like "*$text*") {
-      $item.Checked = [bool]$script:checked[$item.Name]
-      [void]$list.Items.Add($item)
-      # an item put back in the list has lost its group: its category is in its Tag
-      $item.Group = $script:groups[[string]$item.Tag]
+  try {
+    $list.Items.Clear()
+    foreach ($item in $script:allItems) {
+      # plain text, not a wildcard pattern: "[" or "*" typed in the search box are just characters
+      if (-not $text -or $item.Text.IndexOf($text, [StringComparison]::OrdinalIgnoreCase) -ge 0 -or
+          $item.SubItems[4].Text.IndexOf($text, [StringComparison]::OrdinalIgnoreCase) -ge 0) {
+        $item.Checked = [bool]$script:checked[$item.Name]
+        [void]$list.Items.Add($item)
+        # an item put back in the list has lost its group: its category is in its Tag
+        $item.Group = $script:groups[[string]$item.Tag]
+      }
     }
+  } finally {
+    # whatever happened above, the list draws again and ticks count again
+    $list.EndUpdate()
+    $script:filtering = $false
   }
-  $list.EndUpdate()
-  $script:filtering = $false
 }
 
 function Show-Picker($m) {
@@ -383,6 +389,12 @@ function Show-Picker($m) {
     $link.Add_LinkClicked({ param($sender) foreach ($i in $list.Items) { if ($sender.Tag -contains $i.Name) { $i.Checked = $true } } })
     $left.Controls.Add($link)
   }
+  # the apps installed here that the catalog has a newer version of, ticked in one go
+  if (@($m.apps | Where-Object { $_.installed -eq 'Update available' }).Count) {
+    $updates = New-Link 'Select updates'
+    $updates.Add_LinkClicked({ foreach ($i in $list.Items) { if ($i.SubItems[3].Text -eq 'Update available') { $i.Checked = $true } } })
+    $left.Controls.Add($updates)
+  }
   $list.Add_ItemChecked({ param($sender, $e)
     if ($script:filtering) { return }
     if ($e.Item.Checked) { $script:checked[$e.Item.Name] = $true } else { $script:checked.Remove($e.Item.Name) }
@@ -422,7 +434,7 @@ function Show-Plan($m) {
   $copy.Add_LinkClicked({ if ($details.Text) { [System.Windows.Forms.Clipboard]::SetText($details.Text) } })
   $script:logLink = New-Link 'Open the log folder'
   $script:logLink.Visible = $false
-  $script:logLink.Add_LinkClicked({ if ($script:logs) { Start-Process explorer.exe -ArgumentList "`"$script:logs`"" } })
+  $script:logLink.Add_LinkClicked({ if ($script:logs) { Start-Process (Join-Path ([Environment]::GetFolderPath('Windows')) 'explorer.exe') -ArgumentList "`"$script:logs`"" } })
   $left.Controls.Add($toggle); $left.Controls.Add($copy); $left.Controls.Add($script:logLink)
   $primary.Visible = $false
   $retry.Visible = $false
@@ -500,7 +512,9 @@ function Handle($m) {
     'retry' { Start-Retry $m }
     'eof' {
       if ($script:mode -eq 'progress' -and -not $script:finished) {
-        Finish ([pscustomobject]@{ title = 'inicia stopped'; text = 'It ended before finishing. Show details for what it did.'; ok = $true; logs = $null })
+        Finish ([pscustomobject]@{ title = 'inicia stopped'; text = 'It ended before finishing. Show details for what it did.'; ok = $false; logs = $null })
+        # nothing is left to retry with: inicia itself has gone
+        $retry.Visible = $false
       } elseif ($script:mode -ne 'progress') { $form.Close() }
     }
   }

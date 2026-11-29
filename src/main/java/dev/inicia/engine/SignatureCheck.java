@@ -13,6 +13,12 @@ public interface SignatureCheck {
      */
     record Result(boolean valid, String subject, String status) {
 
+        /** The subject's common name (CN), read as {@link #signedBy} reads it; empty when it has none. */
+        public java.util.Optional<String> commonName() {
+            return attributes(subject).stream().filter(a -> a[0].equalsIgnoreCase("CN")).map(a -> a[1])
+                    .filter(v -> !v.isEmpty()).findFirst();
+        }
+
         /** Whether the subject's CN or O is exactly {@code signer}, ignoring case. */
         public boolean signedBy(String signer) {
             for (String[] attribute : attributes(subject)) {
@@ -30,7 +36,7 @@ public interface SignatureCheck {
          * quoted and a quote inside one is doubled. Splitting on commas alone would let a certificate
          * for CN="Evil, O=Mozilla Corporation" pass for Mozilla's.
          */
-        static java.util.List<String[]> attributes(String subject) {
+        public static java.util.List<String[]> attributes(String subject) {
             java.util.List<String[]> out = new java.util.ArrayList<>();
             int i = 0;
             int n = subject.length();

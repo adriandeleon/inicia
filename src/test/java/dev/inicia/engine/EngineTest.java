@@ -328,4 +328,133 @@ class EngineTest {
         results = run(catalog, downloads(new byte[]{1}), good, installs("Tool", "2.0", 0x80073D02));
         assertThat(results.getFirst().detail()).isEqualTo("the installer exited with code 0x80073D02: the app is open; close it and try again");
     }
+
+    @Test
+    void anUpgradeThatLeftTheOldVersionFails() throws Exception {
+        Catalog catalog = catalog(null, "Example Corp");
+        SignatureCheck good = file -> new SignatureCheck.Result(true, "CN=Example Corp", "Valid");
+        installed.add(new InstalledApp("Tool", "1.0"));
+        // exit code 0, but Windows still lists 1.0
+        ProcessRunner noOp = (command, timeout) -> 0;
+        List<Engine.Result> results = run(catalog, downloads(new byte[]{1}), good, noOp);
+        assertThat(results.getFirst().status()).isEqualTo(Engine.Status.FAILED);
+        assertThat(results.getFirst().detail()).isEqualTo("the installer finished, but Windows still lists Tool 1.0, not 2.0");
+    }
+
+    @Test
+    void anInstallerThatLeavesNothingListedFails() throws Exception {
+        Catalog catalog = catalog(null, "Example Corp");
+        SignatureCheck good = file -> new SignatureCheck.Result(true, "CN=Example Corp", "Valid");
+        List<Engine.Result> results = run(catalog, downloads(new byte[]{1}), good, (command, timeout) -> 0);
+        assertThat(results.getFirst().status()).isEqualTo(Engine.Status.FAILED);
+        assertThat(results.getFirst().detail()).startsWith("the installer finished, but Windows' list of programs doesn't show Tool");
+    }
+
+    @Test
+    void anOlderVersionStillListedAfterARestartNeededIsNotAFailure() throws Exception {
+        Catalog catalog = catalog(null, "Example Corp");
+        SignatureCheck good = file -> new SignatureCheck.Result(true, "CN=Example Corp", "Valid");
+        installed.add(new InstalledApp("Tool", "1.0"));
+        List<Engine.Result> results = run(catalog, downloads(new byte[]{1}), good, (command, timeout) -> 3010);
+        assertThat(results.getFirst().status()).isEqualTo(Engine.Status.INSTALLED);
+        assertThat(results.getFirst().rebootNeeded()).isTrue();
+    }
+
+    private static Catalog twoApps() throws Exception {
+        return CatalogReader.read("t", """
+                { "catalog": 1, "apps": [
+                  { "id": "one", "name": "One", "version": "1.0", "installMinutes": 90,
+                    "installers": [ { "arch": "x64", "type": "msi", "url": "https://example.com/one.msi", "signer": "Example Corp" } ] },
+                  { "id": "two", "name": "Two", "version": "1.0",
+                    "installers": [ { "arch": "x64", "type": "msi", "url": "https://example.com/two.msi", "signer": "Example Corp" } ] } ] }
+                """);
+    }
+
+    @Test
+    void theNextAppDownloadsWhileTheOneBeforeInstalls() throws Exception {
+        Catalog catalog = twoApps();
+        SignatureCheck good = file -> new SignatureCheck.Result(true, "CN=Example Corp", "Valid");
+        java.util.concurrent.CountDownLatch twoDownloading = new java.util.concurrent.CountDownLatch(1);
+        List<String> order = java.util.Collections.synchronizedList(new ArrayList<>());
+        Downloader downloader = new Downloader("test") {
+            @Override
+            public Download fetch(URI url, Path target, Listener listener) throws IOException {
+                order.add("download " + target.getFileName());
+                if (target.getFileName().toString().equals("two.msi")) {
+                    twoDownloading.countDown();
+                }
+                Files.write(target, new byte[]{1});
+                return new Download(target, Downloader.sha256(target), 1, url);
+            }
+        };
+        List<java.time.Duration> timeouts = new ArrayList<>();
+        ProcessRunner runner = (command, timeout) -> {
+            timeouts.add(timeout);
+            String file = Path.of(command.get(2)).getFileName().toString();
+            if (file.equals("one.msi")) {
+                // two's download starts while one's installer runs
+                try {
+                    assertThat(twoDownloading.await(5, java.util.concurrent.TimeUnit.SECONDS)).isTrue();
+                } catch (InterruptedException e) {
+                    throw new AssertionError(e);
+                }
+            }
+            order.add("install " + file);
+            installed.add(new InstalledApp(file.equals("one.msi") ? "One" : "Two", "1.0"));
+            return 0;
+        };
+        List<Engine.Result> results = run(catalog, downloader, good, runner);
+        assertThat(results).extracting(Engine.Result::status).containsOnly(Engine.Status.INSTALLED);
+        assertThat(order).containsExactly("download one.msi", "download two.msi", "install one.msi", "install two.msi");
+        assertThat(output.toString(StandardCharsets.UTF_8)).contains("(downloaded while the app before it installed)");
+        // one's own timeout from the catalog, two's the default
+        assertThat(timeouts).containsExactly(java.time.Duration.ofMinutes(90), java.time.Duration.ofMinutes(30));
+    }
+
+    @Test
+    void aCancelledRunDeletesTheDownloadItStartedEarly() throws Exception {
+        Catalog catalog = twoApps();
+        SignatureCheck good = file -> new SignatureCheck.Result(true, "CN=Example Corp", "Valid");
+        Engine[] engine = new Engine[1];
+        Downloader downloader = new Downloader("test") {
+            @Override
+            public Download fetch(URI url, Path target, Listener listener) throws IOException {
+                Files.write(target, new byte[]{1});
+                return new Download(target, Downloader.sha256(target), 1, url);
+            }
+        };
+        ProcessRunner runner = (command, timeout) -> {
+            engine[0].cancel();
+            installed.add(new InstalledApp("One", "1.0"));
+            return 0;
+        };
+        List<Step> steps = Planner.plan(catalog.apps(), installed, Arch.X64, false);
+        engine[0] = new Engine(downloader, good, runner, () -> List.copyOf(installed), RunningApps.none(), Progress.printing(out), work);
+        List<Engine.Result> results = engine[0].run(steps);
+        assertThat(results).extracting(Engine.Result::detail).containsExactly("installed 1.0", "cancelled");
+        assertThat(work.resolve("two/two.msi")).doesNotExist();
+    }
+
+    @Test
+    void anEarlyDownloadThatFailedFailsItsAppWhenItsTurnComes() throws Exception {
+        Catalog catalog = twoApps();
+        SignatureCheck good = file -> new SignatureCheck.Result(true, "CN=Example Corp", "Valid");
+        Downloader downloader = new Downloader("test") {
+            @Override
+            public Download fetch(URI url, Path target, Listener listener) throws IOException {
+                if (target.getFileName().toString().equals("two.msi")) {
+                    throw new IOException("HTTP 503 from example.com (tried 3 times)");
+                }
+                Files.write(target, new byte[]{1});
+                return new Download(target, Downloader.sha256(target), 1, url);
+            }
+        };
+        ProcessRunner runner = (command, timeout) -> {
+            installed.add(new InstalledApp("One", "1.0"));
+            return 0;
+        };
+        List<Engine.Result> results = run(catalog, downloader, good, runner);
+        assertThat(results.get(1).status()).isEqualTo(Engine.Status.FAILED);
+        assertThat(results.get(1).detail()).isEqualTo("HTTP 503 from example.com (tried 3 times)");
+    }
 }

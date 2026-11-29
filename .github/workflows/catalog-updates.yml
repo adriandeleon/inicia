@@ -36,16 +36,27 @@ jobs:
     steps:
       - name: Checkout
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          # the token isn't left in .git/config, where the updater and the pip packages it runs
+          # could read it; the one push below is given it explicitly
+          persist-credentials: false
 
       - name: Look for new versions
         id: update
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          set -uo pipefail
+          set -euo pipefail
           pip install --quiet --require-hashes -r tools/requirements.txt
-          tools/update-catalog.py --write --summary "$RUNNER_TEMP/summary.md" --changed "$RUNNER_TEMP/changed.txt"
-          echo "problems=$?" >> "$GITHUB_OUTPUT"
+          # it exits 1 when one source had a problem, but the apps it did update still get their
+          # pull request: the exit code is kept for the last step, not allowed to end this one
+          status=0
+          tools/update-catalog.py --write --summary "$RUNNER_TEMP/summary.md" --changed "$RUNNER_TEMP/changed.txt" || status=$?
+          touch "$RUNNER_TEMP/changed.txt"
+          if [[ ! -f "$RUNNER_TEMP/summary.md" ]]; then
+            echo "tools/update-catalog.py stopped (exit $status) before writing a summary: see the log." > "$RUNNER_TEMP/summary.md"
+          fi
+          echo "problems=$status" >> "$GITHUB_OUTPUT"
           echo "changed=$(xargs < "$RUNNER_TEMP/changed.txt")" >> "$GITHUB_OUTPUT"
           cat "$RUNNER_TEMP/summary.md" >> "$GITHUB_STEP_SUMMARY"
 
@@ -60,10 +71,13 @@ jobs:
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
           git switch -c catalog-updates
           git commit -q -a -m "Update $CHANGED" -m "$(cat "$RUNNER_TEMP/summary.md")"
-          git push --force origin catalog-updates
+          # the checkout kept no credentials: the token goes to this push only (GitHub masks it)
+          git push --force "https://x-access-token:${GH_TOKEN}@github.com/${GITHUB_REPOSITORY}.git" catalog-updates
           {
             echo "New versions found by the daily catalog update. Each installer was downloaded and"
-            echo "hashed, and its SHA-256 matches the one its publisher (or winget) lists."
+            echo "hashed; where its publisher (or winget) lists a SHA-256, the download matched it."
+            echo "The summary below names any app whose source lists none (trusted on first download)"
+            echo "or whose download moved to another host: check those by hand."
             echo
             cat "$RUNNER_TEMP/summary.md"
             echo

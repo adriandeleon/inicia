@@ -78,6 +78,22 @@
           <a href="https://www.virustotal.com/gui/file/@EXE_SHA256@">VirusTotal's scan of it</a> shows what antivirus engines make of it.</p>
       </details>
       <details>
+        <summary>Why does Edge or Chrome say "Virus detected"?</summary>
+        <p>That's Microsoft Defender, which scans every download. It can flag inicia.exe as
+          something like <code>Trojan:Win32/Sabsik.TE.A!ml</code>. The <code>!ml</code> at the end
+          means a machine-learning guess, not a match with known malware. inicia does what that
+          model watches for: it's a new, unsigned exe that asks for administrator rights, then
+          downloads and runs other installers. Code-signing the exe is planned, and should stop it.</p>
+        <p>Until then, check that the file is ours: its SHA-256 should be
+          <code class="hash">@EXE_SHA256@</code>, and
+          <a href="https://www.virustotal.com/gui/file/@EXE_SHA256@">VirusTotal's scan of it</a> shows what
+          other engines make of it. If you're satisfied, open Windows Security &gt; Virus &amp; threat
+          protection &gt; Protection history, choose the detection, and pick <em>Allow on device</em>.
+          Please don't turn Defender off to get around it. You can also
+          <a href="https://www.microsoft.com/wdsi/filesubmission">report it to Microsoft</a> as a
+          false positive, which clears it for everyone once they agree.</p>
+      </details>
+      <details>
         <summary>Why does it need administrator rights?</summary>
         <p>Most installers need them to install into Program Files, so inicia asks Windows once,
           at the start, instead of every installer asking. Installers that refuse administrator

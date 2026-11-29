@@ -68,13 +68,23 @@ body = f'''  <main class="page">
   </main>'''
 (out / "apps.html").write_text(head + body + footer)
 
-# Atom: newest first; links relative to the feed, which readers resolve against its address
+# Atom: newest first; links relative to the feed, which readers resolve against its address.
+# Each entry's id is a tag URI (RFC 4151) on the site's domain: its date, title and a number
+# counted from the oldest of the entries with that same date and title, so two such entries get
+# different ids and adding a newer one (news.json grows at the top) never renumbers older ones.
+TAG = "tag:adriandeleon.github.io,"
+seen = {}
+ids = {}
+for item in reversed(news):
+    key = (item["date"], slug(item["title"]))
+    seen[key] = seen.get(key, 0) + 1
+    ids[id(item)] = f"{TAG}{item['date']}:inicia/news/{key[1]}-{seen[key]}"
 entries = []
-for i, item in enumerate(sorted(news, key=lambda n: n["date"], reverse=True)):
+for item in sorted(news, key=lambda n: n["date"], reverse=True):
     names = [a["name"] for a in catalog if a["id"] in item.get("apps", [])]
     summary = item.get("text", "") + (" Apps: " + ", ".join(names) + "." if names else "")
     entries.append(f'''  <entry>
-    <id>tag:inicia,{item["date"][:4]}:news/{item["date"]}/{slug(item["title"])}</id>
+    <id>{ids[id(item)]}</id>
     <title>{e(item["title"])}</title>
     <updated>{item["date"]}T00:00:00Z</updated>
     <link href="news.html"/>
@@ -83,7 +93,7 @@ for i, item in enumerate(sorted(news, key=lambda n: n["date"], reverse=True)):
 updated = max((n["date"] for n in news), default=datetime.date.today().isoformat())
 (out / "feed.xml").write_text(f'''<?xml version="1.0" encoding="utf-8"?>
 <feed xmlns="http://www.w3.org/2005/Atom">
-  <id>tag:inicia,2026:news</id>
+  <id>{TAG}2026:inicia/news</id>
   <title>inicia news</title>
   <subtitle>New apps in the inicia catalog</subtitle>
   <updated>{updated}T00:00:00Z</updated>
