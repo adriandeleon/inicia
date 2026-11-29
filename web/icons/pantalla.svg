@@ -1,0 +1,24 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1024" height="1024" viewBox="0 0 1024 1024">
+  <!-- Pantalla app icon: a monitor showing a brightness symbol -->
+  <defs>
+    <linearGradient id="bg" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#6366F1"/>
+      <stop offset="1" stop-color="#7C3AED"/>
+    </linearGradient>
+    <linearGradient id="screen" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#1E1B4B"/>
+      <stop offset="1" stop-color="#312E81"/>
+    </linearGradient>
+  </defs>
+  <rect x="32" y="32" width="960" height="960" rx="216" fill="url(#bg)"/>
+  <!-- monitor -->
+  <rect x="168" y="216" width="688" height="464" rx="56" fill="#FFFFFF"/>
+  <rect x="212" y="260" width="600" height="376" rx="24" fill="url(#screen)"/>
+  <rect x="468" y="680" width="88" height="72" fill="#FFFFFF"/>
+  <rect x="340" y="744" width="344" height="52" rx="26" fill="#FFFFFF"/>
+  <!-- brightness -->
+  <circle cx="512" cy="448" r="76" fill="#FBBF24"/>
+  <g stroke="#FBBF24" stroke-width="30" stroke-linecap="round">
+    <line x1="620.0" y1="448.0" x2="658.0" y2="448.0"/><line x1="588.4" y1="524.4" x2="615.2" y2="551.2"/><line x1="512.0" y1="556.0" x2="512.0" y2="594.0"/><line x1="435.6" y1="524.4" x2="408.8" y2="551.2"/><line x1="404.0" y1="448.0" x2="366.0" y2="448.0"/><line x1="435.6" y1="371.6" x2="408.8" y2="344.8"/><line x1="512.0" y1="340.0" x2="512.0" y2="302.0"/><line x1="588.4" y1="371.6" x2="615.2" y2="344.8"/>
+  </g>
+</svg>

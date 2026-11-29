@@ -269,6 +269,26 @@
       ]
     },
     {
+      "id": "pantalla",
+      "name": "Pantalla",
+      "category": "Utilities",
+      "license": "MIT",
+      "description": "Controls a monitor's brightness, contrast, color, input and volume over DDC/CI",
+      "homepage": "https://adriandeleon.github.io/pantalla-website/",
+      "note": "Pantalla's Windows support is new and not yet tested on a monitor; its Gigabyte / AORUS features are Linux-only.",
+      "version": "0.1.0",
+      "released": "2026-11-30",
+      "installers": [
+        {
+          "arch": "x64",
+          "type": "msi",
+          "url": "https://github.com/adriandeleon/Pantalla/releases/download/v0.1.0/pantalla-0.1.0-windows-x86_64.msi",
+          "size": 29160082,
+          "sha256": "a3f23ebfb7a8b331d9956bca7110cb5d2379fa1a5f7b778a2d2a8b8eb3c01a44"
+        }
+      ]
+    },
+    {
       "id": "temurin-21",
       "name": "Java 21 (Temurin JDK)",
       "category": "Programming",

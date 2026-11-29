@@ -1,5 +1,13 @@
 [
   {
+    "date": "2026-11-30",
+    "title": "Pantalla",
+    "text": "Pantalla, which controls a monitor's brightness, contrast, color, input and volume over DDC/CI, the protocol monitors speak over the video cable. It isn't one of the Vitrina apps, so \"All Vitrina apps\" leaves it out. Its Windows support is new and not yet tested on a monitor, and its Gigabyte / AORUS features are Linux-only.",
+    "apps": [
+      "pantalla"
+    ]
+  },
+  {
     "date": "2026-11-29",
     "title": "Update, uninstall and export",
     "text": "Three new commands. inicia update upgrades the catalog apps installed on a PC and installs nothing new, which suits a scheduled task. inicia uninstall removes apps silently, with the uninstaller Windows lists for each; one found in the signed-in user's part of the registry only ever runs as that user, never as administrator. And inicia export writes the apps installed on a PC to a list another PC installs from with inicia install -f. In the window, Select updates ticks every app with a newer version.",

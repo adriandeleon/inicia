@@ -13,6 +13,7 @@
   "modula": { "github": "adriandeleon/Modula", "tag": "^v([\\d.]+)$", "assets": { "x64": "-windows-x64\\.msi$" } },
   "yaak": { "github": "mountain-loop/yaak", "tag": "^v([\\d.]+)$", "assets": { "x64": "_x64-setup-machine\\.exe$", "arm64": "_arm64-setup-machine\\.exe$" } },
   "jkit": { "github": "adriandeleon/jkit", "tag": "^v([\\d.]+)$", "assets": { "x64": "-windows-x64\\.msi$" } },
+  "pantalla": { "github": "adriandeleon/Pantalla", "tag": "^v([\\d.]+)$", "assets": { "x64": "-windows-x86_64\\.msi$" } },
 
   "temurin-21": { "adoptium": 21 },
   "temurin-25": { "adoptium": 25 },
