@@ -347,7 +347,8 @@ function expand(tokens) {
 
 // --- search, view, and the apps inicia doesn't have ----------------------------------------
 
-const VIEW = "inicia-view";
+// only a view the visitor picked is stored; the old key also held the default, saved on every visit
+const VIEW = "inicia-view-choice";
 let excluded = [];
 
 function matches(app, words) {
@@ -391,6 +392,10 @@ function setView(view) {
   }
   document.getElementById("view-cards").setAttribute("aria-pressed", String(view !== "compact"));
   document.getElementById("view-compact").setAttribute("aria-pressed", String(view === "compact"));
+}
+
+function pickView(view) {
+  setView(view);
   try { localStorage.setItem(VIEW, view); } catch { /* storage blocked */ }
 }
 
@@ -440,10 +445,10 @@ async function main() {
   render();
   document.getElementById("tools").hidden = false;
   document.getElementById("search").addEventListener("input", filter);
-  document.getElementById("view-cards").addEventListener("click", () => setView("cards"));
-  document.getElementById("view-compact").addEventListener("click", () => setView("compact"));
-  let view = "cards";
-  try { view = localStorage.getItem(VIEW) || "cards"; } catch { /* storage blocked */ }
+  document.getElementById("view-compact").addEventListener("click", () => pickView("compact"));
+  document.getElementById("view-cards").addEventListener("click", () => pickView("cards"));
+  let view = "compact";
+  try { view = localStorage.getItem(VIEW) === "cards" ? "cards" : "compact"; } catch { /* storage blocked */ }
   setView(view);
   document.getElementById("get").addEventListener("click", (e) => {
     // the download starts by itself; the panel says what to do with it
