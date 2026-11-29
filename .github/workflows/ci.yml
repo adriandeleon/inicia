@@ -144,10 +144,13 @@ jobs:
           & $exe install -f "$env:RUNNER_TEMP\apps.txt" --dry-run | Out-Null
           Check 'the export reads back as an install list' ($LASTEXITCODE -eq 0)
 
-          # everything installed is current: update has nothing to do
+          # update brings whatever the runner has that's older up to date (its image may come with
+          # an old Node.js, say), and then has nothing left to do
+          & $exe update --quiet
+          Check 'inicia update' ($LASTEXITCODE -eq 0)
           $update = & $exe update | Out-String
           $update
-          Check 'inicia update: everything is up to date' ($LASTEXITCODE -eq 0 -and $update -match 'Everything is up to date')
+          Check 'a second update: everything is up to date' ($LASTEXITCODE -eq 0 -and $update -match 'Everything is up to date')
 
           # uninstall: PuTTY's MSI by its product code, then gone from Windows' list
           & $exe uninstall putty --dry-run
