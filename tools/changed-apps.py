@@ -23,7 +23,7 @@ def apps(text):
 
 
 def git(*args):
-    r = subprocess.run(["git", *args], cwd=ROOT, capture_output=True, text=True)
+    r = subprocess.run(["git", *args], cwd=ROOT, capture_output=True, text=True, encoding="utf-8")
     return r.stdout.strip() if r.returncode == 0 else None
 
 
@@ -53,7 +53,7 @@ def main():
     if base is None:
         before = {}
     else:
-        r = subprocess.run(["git", "show", f"{base}:{CATALOG}"], cwd=ROOT, capture_output=True, text=True)
+        r = subprocess.run(["git", "show", f"{base}:{CATALOG}"], cwd=ROOT, capture_output=True, text=True, encoding="utf-8")
         if r.returncode:
             # a base without the catalog file yet is fine: every app is new then
             missing = "does not exist" in r.stderr or "but not in" in r.stderr

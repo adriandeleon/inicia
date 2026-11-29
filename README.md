@@ -133,7 +133,7 @@ inicia install my-tool --catalog my-catalog.json
 | `updatesWhileRunning` | `true` when its installer updates it while it's open: inicia doesn't wait for it to be closed |
 | `suite` | the family of apps it belongs to (`Vitrina`); the page shows "Part of the Vitrina Suite", and `suite-vitrina` selects them all |
 | `arch` | `x64`, `x86` or `arm64`. ARM64 machines fall back to x64, then x86 |
-| `type` | `msi` (msiexec `/qn /norestart`), `msix` (PowerShell's Add-AppxPackage, always as the signed-in user, as if `runAs` were `user`; no `args`), `inno` (`/VERYSILENT /SUPPRESSMSGBOXES /NORESTART /SP-`), `nsis` (`/S`), or `exe` with your own `args` |
+| `type` | `msi` (msiexec `/qn /norestart`), `msix` (PowerShell's Add-AppxPackage, as the signed-in user, as if `runAs` were `user`, except a package with a Windows service, which Windows lets only an administrator add; no `args`), `inno` (`/VERYSILENT /SUPPRESSMSGBOXES /NORESTART /SP-`), `nsis` (`/S`), or `exe` with your own `args` |
 | `sha256` | the file's hash. Required unless `signer` is given |
 | `signer` | the Authenticode certificate's CN or O; the signature must also be valid and trusted |
 | `args` | extra arguments after the type's own |
