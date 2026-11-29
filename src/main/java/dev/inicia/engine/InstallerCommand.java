@@ -98,6 +98,12 @@ public final class InstallerCommand {
         };
     }
 
+    /**
+     * What Add-AppxPackage returns, run without administrator rights, for a package with a
+     * packaged Windows service ("Administrator privileges required to install packaged service").
+     */
+    public static final int NEEDS_ADMINISTRATOR = 0x80073D28;
+
     /** A reason for the common Windows Installer failures, when there is one to give. */
     public static Optional<String> explain(int exitCode) {
         return Optional.ofNullable(switch (exitCode) {
@@ -110,6 +116,7 @@ public final class InstallerCommand {
             case 5 -> "access denied; run inicia as administrator";
             // Add-AppxPackage's HRESULTs, for an msix package
             case 0x80073D02 -> "the app is open; close it and try again";
+            case NEEDS_ADMINISTRATOR -> "the package has a Windows service, which only an administrator can install";
             case 0x80073D06 -> "a newer version is already installed";
             case 0x80073CFF -> "a system policy blocks apps from outside the Microsoft Store";
             case 0x80073CF3 -> "the package conflicts with what's installed, or needs a component that isn't";

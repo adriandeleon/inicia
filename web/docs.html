@@ -224,7 +224,7 @@ inicia install my-tool --catalog my-catalog.json</code></pre>
               <tr><td><code>updatesWhileRunning</code></td><td><code>true</code> when its installer updates it while it's open (Chrome): inicia doesn't wait for it to be closed.</td></tr>
               <tr><td><code>suite</code></td><td>The family of apps it belongs to; the card says "Part of the … Suite", and <code>suite-&lt;name&gt;</code> selects them all.</td></tr>
               <tr><td><code>arch</code></td><td><code>x64</code>, <code>x86</code> or <code>arm64</code>. ARM64 PCs fall back to x64, then x86.</td></tr>
-              <tr><td><code>type</code></td><td><code>msi</code>, <code>msix</code> (installed with Add-AppxPackage, always as the signed-in Windows user), <code>inno</code> (Inno Setup), <code>nsis</code> (<code>/S</code>), or <code>exe</code> with its own <code>args</code>.</td></tr>
+              <tr><td><code>type</code></td><td><code>msi</code>, <code>msix</code> (installed with Add-AppxPackage, as the signed-in Windows user; one with a Windows service, which only an administrator can add, as administrator), <code>inno</code> (Inno Setup), <code>nsis</code> (<code>/S</code>), or <code>exe</code> with its own <code>args</code>.</td></tr>
               <tr><td><code>sha256</code></td><td>The file's hash. Required unless <code>signer</code> is given.</td></tr>
               <tr><td><code>signer</code></td><td>The signing certificate's name (CN or O).</td></tr>
               <tr><td><code>args</code></td><td>Extra arguments after the type's own silent ones.</td></tr>

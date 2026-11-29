@@ -231,6 +231,13 @@ public final class Engine {
             int code = installer.asUser()
                     ? runner.runAsUser(command, file, timeout)
                     : runner.run(command, timeout);
+            if (installer.asUser() && code == InstallerCommand.NEEDS_ADMINISTRATOR) {
+                // a package with a Windows service (Claude's) is registered only by an
+                // administrator: it installs for the account that ran inicia, the signed-in user
+                // unless an administrator typed their password over their shoulder
+                progress.line("  the package has a Windows service, which only an administrator can register: installing as administrator");
+                code = runner.run(command, timeout);
+            }
             InstallerCommand.Outcome outcome = InstallerCommand.outcome(code);
             if (outcome == InstallerCommand.Outcome.FAILED) {
                 String why = InstallerCommand.explain(code).map(s -> ": " + s).orElse("");

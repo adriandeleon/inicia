@@ -220,6 +220,55 @@ class EngineTest {
     }
 
     @Test
+    void anMsixPackageWithAServiceIsAddedAsAdministratorWhenTheUserCant() throws Exception {
+        byte[] content = "msix".getBytes(StandardCharsets.UTF_8);
+        Path tmp = Files.write(work.resolve("x"), content);
+        Catalog catalog = CatalogReader.read("t", """
+                { "catalog": 1, "apps": [ { "id": "tool", "name": "Tool", "version": "2.0",
+                  "installers": [ { "arch": "x64", "type": "msix", "url": "https://example.com/Tool.msix",
+                    "sha256": "%s" } ] } ] }
+                """.formatted(Downloader.sha256(tmp)));
+        List<String> how = new ArrayList<>();
+        ProcessRunner runner = new ProcessRunner() {
+            @Override public int run(List<String> command, java.time.Duration t) {
+                how.add("admin");
+                installed.add(new InstalledApp("Tool", "2.0"));
+                return 0;
+            }
+            @Override public int runAsUser(List<String> command, Path file, java.time.Duration t) {
+                how.add("user");
+                return InstallerCommand.NEEDS_ADMINISTRATOR;
+            }
+        };
+        List<Engine.Result> results = run(catalog, downloads(content), Authenticodes.none(), runner);
+        assertThat(how).containsExactly("user", "admin");
+        assertThat(results.getFirst().status()).isEqualTo(Engine.Status.INSTALLED);
+        assertThat(output.toString(StandardCharsets.UTF_8)).contains("installing as administrator");
+    }
+
+    @Test
+    void anotherFailureAsTheUserIsNotRetriedAsAdministrator() throws Exception {
+        byte[] content = "msix".getBytes(StandardCharsets.UTF_8);
+        Path tmp = Files.write(work.resolve("x"), content);
+        Catalog catalog = CatalogReader.read("t", """
+                { "catalog": 1, "apps": [ { "id": "tool", "name": "Tool", "version": "2.0",
+                  "installers": [ { "arch": "x64", "type": "msix", "url": "https://example.com/Tool.msix",
+                    "sha256": "%s" } ] } ] }
+                """.formatted(Downloader.sha256(tmp)));
+        ProcessRunner runner = new ProcessRunner() {
+            @Override public int run(List<String> command, java.time.Duration t) {
+                throw new AssertionError("retried as administrator");
+            }
+            @Override public int runAsUser(List<String> command, Path file, java.time.Duration t) {
+                return 0x80073D02;
+            }
+        };
+        List<Engine.Result> results = run(catalog, downloads(content), Authenticodes.none(), runner);
+        assertThat(results.getFirst().status()).isEqualTo(Engine.Status.FAILED);
+        assertThat(results.getFirst().detail()).contains("0x80073D02").contains("the app is open");
+    }
+
+    @Test
     void anMsiRunAsTheUserKeepsNoLogTheyCouldNotWrite() throws Exception {
         byte[] content = "msi".getBytes(StandardCharsets.UTF_8);
         Path tmp = Files.write(work.resolve("x"), content);
