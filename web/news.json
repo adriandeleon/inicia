@@ -1,5 +1,22 @@
 [
   {
+    "date": "2026-12-05",
+    "title": "Updated: Editora 0.30.1, Mirada 0.5.0, Node.js 26.14.0, Dropbox 281.4.5455, PeaZip 11.5.0, Claude 18.19841.1, ChatGPT 26.1201.5006.0, Visual Studio Code 1.149.0, PowerToys 0.102.3290, Discord 1.0.9271",
+    "text": "New versions, each download checked against its publisher's SHA-256: Editora 0.29.0 → 0.30.1; Mirada 0.3.0 → 0.5.0; Node.js 26.13.1 → 26.14.0; Dropbox 280.4.5053 → 281.4.5455; PeaZip 11.4.0 → 11.5.0; Claude 6.28899.6 → 18.19841.1; ChatGPT 26.1120.6357.0 → 26.1201.5006.0; Visual Studio Code 1.148.0 → 1.149.0; PowerToys 0.102.3101 → 0.102.3290; Discord 1.0.9270 → 1.0.9271.",
+    "apps": [
+      "editora",
+      "mirada",
+      "nodejs",
+      "dropbox",
+      "peazip",
+      "claude",
+      "chatgpt",
+      "vscode",
+      "powertoys",
+      "discord"
+    ]
+  },
+  {
     "date": "2026-11-30",
     "title": "Pantalla",
     "text": "Pantalla, which controls a monitor's brightness, contrast, color, input and volume over DDC/CI, the protocol monitors speak over the video cable. It isn't one of the Vitrina apps, so \"All Vitrina apps\" leaves it out. Its Windows support is new and not yet tested on a monitor, and its Gigabyte / AORUS features are Linux-only.",
