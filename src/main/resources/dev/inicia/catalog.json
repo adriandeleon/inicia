@@ -135,15 +135,15 @@
       "license": "MIT",
       "description": "A keyboard-driven programmer's text editor",
       "homepage": "https://editora-project.dev/",
-      "version": "0.29.0",
-      "released": "2026-11-25",
+      "version": "0.31.0",
+      "released": "2026-12-09",
       "installers": [
         {
           "arch": "x64",
           "type": "msi",
-          "url": "https://github.com/adriandeleon/Editora/releases/download/v0.29.0/Editora-0.29.0-windows-x64.msi",
-          "size": 176771900,
-          "sha256": "500b99bcaa1d6533ffced4eb844c2a2451fcf2a234fe479fcaf25ae886f88b47"
+          "url": "https://github.com/adriandeleon/Editora/releases/download/v0.31.0/Editora-0.31.0-windows-x64.msi",
+          "size": 185906076,
+          "sha256": "18395de6504e94dcc797a1ffe44c3f6b650570f1b3aa99c64e6342bae53976b7"
         }
       ]
     },
@@ -175,15 +175,15 @@
       "license": "MIT",
       "description": "A keyboard-first BitTorrent client",
       "homepage": "https://torrenta-project.dev",
-      "version": "0.4.1",
-      "released": "2026-10-29",
+      "version": "0.5.1",
+      "released": "2026-12-06",
       "installers": [
         {
           "arch": "x64",
           "type": "msi",
-          "url": "https://github.com/adriandeleon/torrenta/releases/download/v0.4.1/Torrenta-0.4.1-windows-x64.msi",
-          "size": 55337234,
-          "sha256": "10fb0fde2a2adc2ca1361fcb956b092376099ee6f2b116cb1d456f6cc52e3c5f"
+          "url": "https://github.com/adriandeleon/torrenta/releases/download/v0.5.1/Torrenta-0.5.1-windows-x64.msi",
+          "size": 69116436,
+          "sha256": "5aea85b8b80d73292dc8a48887c7e163cc6454fda07ee7303870d5df158ad2ed"
         }
       ]
     },
@@ -195,15 +195,15 @@
       "license": "MIT",
       "description": "A fast, folder-oriented image viewer",
       "homepage": "https://github.com/adriandeleon/Mirada",
-      "version": "0.3.0",
-      "released": "2026-11-06",
+      "version": "0.5.0",
+      "released": "2026-12-01",
       "installers": [
         {
           "arch": "x64",
           "type": "msi",
-          "url": "https://github.com/adriandeleon/Mirada/releases/download/v0.3.0/Mirada-0.3.0-windows-x64.msi",
-          "size": 37851136,
-          "sha256": "f600f550cf3a86b84aa862a9e40be81e385161fd1c8a4ad8077c5660169de9b1"
+          "url": "https://github.com/adriandeleon/Mirada/releases/download/v0.5.0/Mirada-0.5.0-windows-x64.msi",
+          "size": 50561024,
+          "sha256": "f3cb492a6327ad3af70eeadfd16d81d881ec4194e39ed502ff799fc33cb0168b"
         }
       ]
     },
@@ -255,15 +255,15 @@
       "license": "MIT",
       "description": "The way to get Java (a JDK from 20+ vendors), Maven, Gradle or sbt: jkit installs and switches them; installs for the signed-in user",
       "homepage": "https://jkit-project.dev",
-      "version": "0.6.0",
-      "released": "2026-11-27",
+      "version": "0.7.0",
+      "released": "2026-12-09",
       "installers": [
         {
           "arch": "x64",
           "type": "msi",
-          "url": "https://github.com/adriandeleon/jkit/releases/download/v0.6.0/jkit-0.6.0-windows-x64.msi",
-          "size": 11636736,
-          "sha256": "105bbb8b3c7b239c25119cc884dd20c57c24e902f15d0c6045405ebec84008a0",
+          "url": "https://github.com/adriandeleon/jkit/releases/download/v0.7.0/jkit-0.7.0-windows-x64.msi",
+          "size": 11804672,
+          "sha256": "a517204c8ef16aedc62e74c6a671a6dd39a5958a55ec7abddc6844fa477becce",
           "runAs": "user"
         }
       ]
@@ -436,25 +436,25 @@
       "license": "MIT",
       "description": "Builds and runs .NET apps; the long-term support release",
       "homepage": "https://dotnet.microsoft.com/",
-      "version": "10.0.404",
-      "released": "2026-11-10",
+      "version": "10.0.405",
+      "released": "2026-12-11",
       "detect": { "displayName": "(?i)^Microsoft \\.NET SDK \\d+\\.\\d+\\.\\d+ \\((x64|arm64)\\)" },
       "installers": [
         {
           "arch": "x64",
           "type": "exe",
-          "url": "https://builds.dotnet.microsoft.com/dotnet/Sdk/10.0.404/dotnet-sdk-10.0.404-win-x64.exe",
-          "size": 218476784,
-          "sha256": "f7fdaf56ff976c3450e6e984ddea3f01790b45ecec848bcfa5dc32f62b6aa93a",
+          "url": "https://download.microsoft.com/download/d871daa4-5ee4-453a-b150-5375c0598960/2545a28a-0af9-4340-b2a6-b48af4523d7e/dotnet-sdk-10.0.405-win-x64.exe",
+          "size": 218404272,
+          "sha256": "b639ee719d2131c4fcf14b6a23113274ea77dc314b6067ecfe605628bdc64047",
           "signer": "Microsoft Corporation",
           "args": ["/install", "/quiet", "/norestart"]
         },
         {
           "arch": "arm64",
           "type": "exe",
-          "url": "https://builds.dotnet.microsoft.com/dotnet/Sdk/10.0.404/dotnet-sdk-10.0.404-win-arm64.exe",
-          "size": 206786896,
-          "sha256": "ca8aeec89ab6c559b4e13b7732352c8688e63ee2cf780af84639e5ff4090abb3",
+          "url": "https://download.microsoft.com/download/d871daa4-5ee4-453a-b150-5375c0598960/2af5041f-9ab2-4e1a-82a1-bf1593296ccf/dotnet-sdk-10.0.405-win-arm64.exe",
+          "size": 206686728,
+          "sha256": "471fe5e3904185fb3762538edd0b7c4059950b8c6e0f210a49759f14b9986f6c",
           "signer": "Microsoft Corporation",
           "args": ["/install", "/quiet", "/norestart"]
         }
@@ -519,23 +519,23 @@
       "license": "MIT",
       "description": "JavaScript runtime, with npm; the long-term support release",
       "homepage": "https://nodejs.org/",
-      "version": "26.13.1",
-      "released": "2026-11-10",
+      "version": "26.15.0",
+      "released": "2026-12-07",
       "installers": [
         {
           "arch": "x64",
           "type": "msi",
-          "url": "https://nodejs.org/dist/v26.13.1/node-v26.13.1-x64.msi",
-          "size": 36564992,
-          "sha256": "0398ced8446e119478c724d1aa37c5afd6aa1a76fceab12787eb9714c5ed8b45",
+          "url": "https://nodejs.org/dist/v26.15.0/node-v26.15.0-x64.msi",
+          "size": 36597760,
+          "sha256": "602cbdabc96eee5791ce5240c335d93932787ce746d35a48016ac16ddd734ca4",
           "signer": "OpenJS Foundation"
         },
         {
           "arch": "arm64",
           "type": "msi",
-          "url": "https://nodejs.org/dist/v26.13.1/node-v26.13.1-arm64.msi",
-          "size": 32632832,
-          "sha256": "7ec0190f09d3293afee0a5a5beea82638afb3c6fa41b7af14fdfe7524a865f0f",
+          "url": "https://nodejs.org/dist/v26.15.0/node-v26.15.0-arm64.msi",
+          "size": 32518144,
+          "sha256": "f3d7bda4b609bd5d95b1bca93220472c6fefb257c4586e3113a117ba51d9c99d",
           "signer": "OpenJS Foundation"
         }
       ]
@@ -566,18 +566,19 @@
       "license": "Proprietary",
       "description": "File sync and sharing",
       "homepage": "https://www.dropbox.com/desktop",
-      "version": "280.4.5053",
+      "version": "281.4.5455",
       "updatesWhileRunning": true,
       "installers": [
         {
           "arch": "x64",
           "type": "msi",
-          "url": "https://edge.dropboxstatic.com/dbx-releng/client/Dropbox%20280.4.5053%20Enterprise%20Installer.x64.msi",
-          "size": 319328256,
-          "sha256": "84bc2e5d8bc63dc7b16ff4999c45cbb1e7d55e691d836f8d9308236608dfdfff",
+          "url": "https://edge.dropboxstatic.com/dbx-releng/client/Dropbox%20281.4.5455%20Enterprise%20Installer.x64.msi",
+          "size": 320446464,
+          "sha256": "e76c68650959ba27182b9d4cc55c022d51f5a386a2834ec59d8c599e2254e5e2",
           "signer": "Dropbox, Inc"
         }
-      ]
+      ],
+      "released": "2026-12-11"
     },
     {
       "id": "libreoffice",
@@ -636,15 +637,15 @@
       "license": "LGPL-3.0",
       "description": "Archive manager for 200+ formats",
       "homepage": "https://peazip.github.io/",
-      "version": "11.4.0",
-      "released": "2026-10-17",
+      "version": "11.5.0",
+      "released": "2026-12-05",
       "installers": [
         {
           "arch": "x64",
           "type": "inno",
-          "url": "https://github.com/peazip/PeaZip/releases/download/11.4.0/peazip-11.4.0.WIN64.exe",
-          "size": 11426050,
-          "sha256": "7c7e70f4bb64b0f8e6f088c33bb14d7791d9a7c1a762d062f3bfec1bbb8ac9d3"
+          "url": "https://github.com/peazip/PeaZip/releases/download/11.5.0/peazip-11.5.0.WIN64.exe",
+          "size": 11612343,
+          "sha256": "78aeff4d2c918a6762fb02df70ae3adfa1d26bee35c179b2c8092daa154a3ce3"
         }
       ]
     },
@@ -678,15 +679,15 @@
       "license": "GPL-3.0",
       "description": "SFTP, FTP, S3 and SCP file transfer",
       "homepage": "https://winscp.net/",
-      "version": "6.7.1",
-      "released": "2026-11-11",
+      "version": "6.7.2",
+      "released": "2026-12-10",
       "installers": [
         {
           "arch": "x86",
           "type": "inno",
-          "url": "https://sourceforge.net/projects/winscp/files/WinSCP/6.7.1/WinSCP-6.7.1-Setup.exe/download",
-          "size": 13176776,
-          "sha256": "95ea85587c30ac6dd0c4b8148e16971f7854a6eee9e68298bf007566ebbe7603",
+          "url": "https://sourceforge.net/projects/winscp/files/WinSCP/6.7.2/WinSCP-6.7.2-Setup.exe/download",
+          "size": 13186936,
+          "sha256": "28bfceab73c0f1e3707e683c6264ef8fabe77183c2700027f35e0ba8dae25aaf",
           "signer": "Martin Přikryl",
           "args": ["/ALLUSERS", "/MERGETASKS=!desktopicon"]
         }
@@ -781,16 +782,16 @@
       "license": "Proprietary",
       "description": "Team chat; installs for the signed-in user",
       "homepage": "https://slack.com/downloads/windows",
-      "version": "4.53.292",
-      "released": "2026-11-13",
+      "version": "4.53.304",
+      "released": "2026-12-03",
       "updatesWhileRunning": true,
       "installers": [
         {
           "arch": "x64",
           "type": "exe",
-          "url": "https://downloads.slack-edge.com/desktop-releases/windows/x64/4.53.292/SlackSetup.exe",
-          "size": 166857792,
-          "sha256": "6fe54526bb9548ca2946e9f17f1de0b277c698f1e27745c4415b725d269f2749",
+          "url": "https://downloads.slack-edge.com/desktop-releases/windows/x64/4.53.304/SlackSetup.exe",
+          "size": 166856256,
+          "sha256": "b8c881c92bd1881848dbbd8f09a3cf7198bbef4bce3f1f57354e6fc5517f940d",
           "signer": "Slack Technologies, LLC",
           "args": ["--silent"],
           "runAs": "user"
@@ -804,23 +805,23 @@
       "license": "Proprietary",
       "description": "Anthropic's AI assistant, as a desktop app; installs for the signed-in user",
       "homepage": "https://claude.com/download",
-      "version": "6.28899.6",
-      "released": "2026-11-20",
+      "version": "19.9903.1",
+      "released": "2026-12-10",
       "installers": [
         {
           "arch": "x64",
           "type": "msix",
-          "url": "https://downloads.claude.ai/releases/win32/x64/6.28899.6/Claude-2f5fc59b2d1c672dd9dced86720c50f48cca0cf9.msix",
-          "size": 312231751,
-          "sha256": "d95045a5354f2058fc380b5f1400ad3b66c841692644cb4c0c70ca3d4b6ccd5a",
+          "url": "https://downloads.claude.ai/releases/win32/x64/19.9903.1/Claude-f254c3e77c997354f53c20415f7be138de1bcb8e.msix",
+          "size": 334124432,
+          "sha256": "1c26aae7be4d923febf435c3cac2a4840eb3f76b621c547444b3496b945de6f1",
           "signer": "Anthropic, PBC"
         },
         {
           "arch": "arm64",
           "type": "msix",
-          "url": "https://downloads.claude.ai/releases/win32/arm64/6.28899.6/Claude-2f5fc59b2d1c672dd9dced86720c50f48cca0cf9.msix",
-          "size": 303570982,
-          "sha256": "da56cbef97fd93aeb1da338f7820fcd281380f696fa020b86d9489232ea9d3cc",
+          "url": "https://downloads.claude.ai/releases/win32/arm64/19.9903.1/Claude-f254c3e77c997354f53c20415f7be138de1bcb8e.msix",
+          "size": 320920646,
+          "sha256": "86b89cff1a30346e7925573acdacd1571ea729f682913084513412860bc427bb",
           "signer": "Anthropic, PBC"
         }
       ]
@@ -832,23 +833,23 @@
       "license": "Proprietary",
       "description": "OpenAI's AI assistant, as a desktop app; installs for the signed-in user",
       "homepage": "https://chatgpt.com/download/",
-      "version": "26.1120.6357.0",
-      "released": "2026-11-25",
+      "version": "26.1201.5006.0",
+      "released": "2026-12-05",
       "detect": { "displayName": "^OpenAI\\.(Codex|ChatGPT-Desktop)$" },
       "installers": [
         {
           "arch": "x64",
           "type": "msix",
-          "url": "https://persistent.oaistatic.com/codex-app-prod/releases/26.1120.6357.0/ChatGPT-x64.msix",
-          "size": 770050306,
-          "sha256": "70a09c02a0dab1411fff42a6d9ec8ae8a6ef1c03686c0c8fdcfdbf0fc90dbbdc"
+          "url": "https://persistent.oaistatic.com/codex-app-prod/releases/26.1201.5006.0/ChatGPT-x64.msix",
+          "size": 727816422,
+          "sha256": "e0c287fb14ba150802b63814d632e6cd5288b362dddbd5b85c9d4317ebe22bff"
         },
         {
           "arch": "arm64",
           "type": "msix",
-          "url": "https://persistent.oaistatic.com/codex-app-prod/releases/26.1120.6357.0/ChatGPT-arm64.msix",
-          "size": 792427996,
-          "sha256": "41247991928feb3cc74d3d08b144a3181dcd4a21c0746439e82f0c2c4d5a115e"
+          "url": "https://persistent.oaistatic.com/codex-app-prod/releases/26.1201.5006.0/ChatGPT-arm64.msix",
+          "size": 751645368,
+          "sha256": "7a901ed55306f4f65cf4be896fb22a5dc6f5969138a15d4499e4ed4c1e6da9aa"
         }
       ]
     },
@@ -888,26 +889,26 @@
       "license": "Proprietary",
       "description": "Microsoft's code editor, with extensions for most languages; installed for all users",
       "homepage": "https://code.visualstudio.com/",
-      "version": "1.148.0",
-      "released": "2026-11-24",
+      "version": "1.149.0",
+      "released": "2026-12-01",
       "note": "Installing accepts Microsoft's license for Visual Studio Code; the open-source code it's built from is MIT-licensed.",
       "detect": { "displayName": "^Microsoft Visual Studio Code$" },
       "installers": [
         {
           "arch": "x64",
           "type": "inno",
-          "url": "https://vscode.download.prss.microsoft.com/dbazure/download/stable/661626d0e72f97806550790a98fb87116c9db825/VSCodeSetup-x64-1.148.0.exe",
-          "size": 288556688,
-          "sha256": "80e3c1814125f141afd5e196c22a831abfc5fdf4ee4087cf6b08c692e649f79c",
+          "url": "https://vscode.download.prss.microsoft.com/dbazure/download/stable/fd90a6deb021003d28f232fd2199a70348aa3d28/VSCodeSetup-x64-1.149.0.exe",
+          "size": 283017784,
+          "sha256": "4d1ed48fd5087c26ddea14b70f6d2c207a595f9c5b54116caa426353aedfe7c2",
           "signer": "Microsoft Corporation",
           "args": ["/MERGETASKS=!runcode"]
         },
         {
           "arch": "arm64",
           "type": "inno",
-          "url": "https://vscode.download.prss.microsoft.com/dbazure/download/stable/661626d0e72f97806550790a98fb87116c9db825/VSCodeSetup-arm64-1.148.0.exe",
-          "size": 268304296,
-          "sha256": "26cee28e9fa24e90d7c287875ba34f5ea1f598dffe2cf99945bd5074ebe2b233",
+          "url": "https://vscode.download.prss.microsoft.com/dbazure/download/stable/fd90a6deb021003d28f232fd2199a70348aa3d28/VSCodeSetup-arm64-1.149.0.exe",
+          "size": 263044656,
+          "sha256": "087bdf250cf5c497af18aa52fa01beb364979335fb4c75d31443e239862fb3b8",
           "signer": "Microsoft Corporation",
           "args": ["/MERGETASKS=!runcode"]
         }
@@ -920,25 +921,25 @@
       "license": "MIT",
       "description": "Microsoft's utilities for power users: FancyZones, PowerRename, Color Picker, Command Palette and more",
       "homepage": "https://learn.microsoft.com/windows/powertoys/",
-      "version": "0.102.3101",
-      "released": "2026-11-06",
+      "version": "0.102.3290",
+      "released": "2026-12-01",
       "note": "PowerToys starts in the notification area as soon as it's installed.",
       "installers": [
         {
           "arch": "x64",
           "type": "exe",
-          "url": "https://github.com/microsoft/PowerToys/releases/download/v0.102.3101/PowerToysSetup-0.102.3101.0-x64.exe",
-          "size": 323977120,
-          "sha256": "f1d24a49346167322eb64a2458bd82810519920d1da4c0aeb1788e54c345d142",
+          "url": "https://github.com/microsoft/PowerToys/releases/download/v0.102.3290/PowerToysSetup-0.102.3290.0-x64.exe",
+          "size": 304273568,
+          "sha256": "7ec1e8a10b32f663cb665eee0ecacebefad06e45ec332ad77846e67dd298ac28",
           "signer": "Microsoft Corporation",
           "args": ["/quiet", "/norestart"]
         },
         {
           "arch": "arm64",
           "type": "exe",
-          "url": "https://github.com/microsoft/PowerToys/releases/download/v0.102.3101/PowerToysSetup-0.102.3101.0-arm64.exe",
-          "size": 311830736,
-          "sha256": "65663afb8fa77b4db257bc9494f66ac91a2b063ae0bfe2cd85e9de958c92ee8b",
+          "url": "https://github.com/microsoft/PowerToys/releases/download/v0.102.3290/PowerToysSetup-0.102.3290.0-arm64.exe",
+          "size": 294276920,
+          "sha256": "540dacddc4c3ca21244798f3b8efb3d12b00f52520fc6f178eafced48d92e3ce",
           "signer": "Microsoft Corporation",
           "args": ["/quiet", "/norestart"]
         }
@@ -1019,16 +1020,16 @@
       "license": "MPL-2.0",
       "description": "Mozilla's email, calendar and contacts app",
       "homepage": "https://www.thunderbird.net/",
-      "version": "161.0",
-      "released": "2026-11-24",
+      "version": "162.0",
+      "released": "2026-12-08",
       "detect": { "displayName": "^Mozilla Thunderbird\\b" },
       "installers": [
         {
           "arch": "x64",
           "type": "nsis",
-          "url": "https://download-installer.cdn.mozilla.net/pub/thunderbird/releases/161.0/win64/en-US/Thunderbird%20Setup%20161.0.exe",
-          "size": 88784168,
-          "sha256": "8575ec2d844f68065ce2b0e7f86d0f8c4027610ddd5193b6a7af796d4bb40306",
+          "url": "https://download-installer.cdn.mozilla.net/pub/thunderbird/releases/162.0/win64/en-US/Thunderbird%20Setup%20162.0.exe",
+          "size": 90004424,
+          "sha256": "11fb2870b6709bc25ed8042d05f1eaf66d918cf3cc305bb672d421b7b9e65264",
           "signer": "Mozilla Corporation",
           "args": ["/DesktopShortcut=false", "/PreventRebootRequired=true"]
         }
@@ -1062,16 +1063,16 @@
       "license": "Proprietary",
       "description": "Voice, video and text chat; installs for the signed-in user",
       "homepage": "https://discord.com/download",
-      "version": "1.0.9270",
-      "released": "2026-11-23",
+      "version": "1.0.9273",
+      "released": "2026-12-10",
       "detect": { "displayName": "^Discord$" },
       "installers": [
         {
           "arch": "x64",
           "type": "exe",
-          "url": "https://stable.dl2.discordapp.net/distro/app/stable/win/x64/1.0.9270/DiscordSetup.exe",
-          "size": 160733112,
-          "sha256": "0d03d3b67a2c41335f65be94a0f7814af28e1c5d5dac3f1d525a7f28a63df856",
+          "url": "https://stable.dl2.discordapp.net/distro/app/stable/win/x64/1.0.9273/DiscordSetup.exe",
+          "size": 164735416,
+          "sha256": "c3cc0f95105efd8698425d7d92ced95d7ae0a1d9a55ce443d36fb9d776e1afe0",
           "signer": "Discord Inc.",
           "args": ["--silent"],
           "runAs": "user"
